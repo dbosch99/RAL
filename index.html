@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Calcola e confronta il netto annuo da dipendente e da partita IVA Inarcassa, forfettaria e ordinaria. Simulazione per Riva del Garda, Trentino.">
+  <meta name="description" content="Calcola il netto annuo da dipendente e da partita IVA Inarcassa, forfettaria e ordinaria. Simulazione per Riva del Garda, Trentino.">
   <meta name="author" content="Davide Boschetti"><meta name="theme-color" content="#123e3a">
   <title>RAL · STIPENDIO</title>
   <link rel="manifest" href="./manifest.json">
@@ -15,29 +15,42 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta property="og:type" content="website">
   <meta property="og:title" content="RAL · STIPENDIO">
-  <meta property="og:description" content="Confronta il netto annuo da dipendente e da partita IVA Inarcassa, forfettaria e ordinaria. Simulazione per Riva del Garda.">
+  <meta property="og:description" content="Calcola il netto annuo da dipendente e da partita IVA Inarcassa, forfettaria e ordinaria. Simulazione per Riva del Garda.">
   <meta property="og:url" content="https://dbosch99.github.io/RAL/">
   <meta property="og:image" content="https://dbosch99.github.io/RAL/Icone/RAL-512.png">
   <meta property="og:image:width" content="512">
   <meta property="og:image:height" content="512">
   <meta property="og:image:alt" content="Icona RAL, tre barre verde chiaro su fondo verde scuro">
   <link rel="image_src" href="./Icone/RAL-512.png">
-  <link rel="stylesheet" href="./styles.css?v=confronto-2">
-  <script type="module" src="./src/app.js?v=confronto-2"></script>
+  <link rel="stylesheet" href="./styles.css?v=schede-1">
+  <script type="module" src="./src/app.js?v=schede-1"></script>
 </head>
-<body>
+<body data-profile="employee">
   <a class="skip" href="#main">Vai ai risultati</a>
-  <header class="topbar"><a class="brand" href="./" aria-label="RAL, pagina iniziale"><img src="./Icone/RAL-192.png" width="32" height="32" alt=""><strong>RAL</strong><span>Calcolatore del netto</span></a><nav aria-label="Informazioni"><span class="privacy">Calcoli nel tuo browser</span><button class="header-button" id="open-method">Metodo e ipotesi</button></nav></header>
-  <div class="workspace">
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="RAL, pagina iniziale">
+      <img src="./Icone/RAL-192.png" width="32" height="32" alt="">
+      <strong>RAL</strong><span>Calcolatore del netto</span>
+    </a>
+    <div class="profile-tabs" role="tablist" aria-label="Attività">
+      <button type="button" role="tab" id="tab-employee" data-tab="employee" aria-selected="true" aria-controls="workspace"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12c5 3 13 3 18 0M12 12v4"/></svg>Dipendente</button>
+      <button type="button" role="tab" id="tab-freelance" data-tab="freelance" aria-selected="false" aria-controls="workspace" tabindex="-1"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V3h14v18l-3.5-2-3.5 2-3.5-2zM9 8h6M9 12h6"/></svg>Partita IVA</button>
+    </div>
+    <button class="header-button" type="button" id="open-method"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Metodo e ipotesi</button>
+  </header>
+  <div class="workspace" role="tabpanel" id="workspace" aria-labelledby="tab-employee">
     <aside class="sidebar" aria-label="Dati della simulazione">
-      <div class="side-title"><span class="eyebrow">LA TUA SIMULAZIONE</span><button class="text-button" id="reset">Ripristina</button></div>
-      <form id="calculator" novalidate>
-        <label class="field gross-label" for="gross">Lordo annuo</label>
+      <div class="side-title">
+        <h2 class="eyebrow">La tua simulazione</h2>
+        <button class="text-button" type="button" id="reset"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>Ripristina</button>
+      </div>
+      <form id="calculator" novalidate autocomplete="off">
+        <label class="gross-label" id="gross-label" for="gross">RAL</label>
         <div class="money-input gross-input"><input id="gross" name="gross" type="text" inputmode="decimal" value="40.007,83" autocomplete="off" aria-describedby="gross-help error-gross"><span>€</span></div>
-        <p class="hint" id="gross-help">RAL dipendente e compensi professionali prima del 4% integrativo.</p><p class="error" id="error-gross" hidden></p>
+        <p class="hint" id="gross-help">Retribuzione annua lorda</p>
+        <p class="error" id="error-gross" hidden></p>
         <input id="gross-range" type="range" min="0" max="200000" step="100" value="40007.83" aria-label="Regola il lordo annuo">
         <div class="range-labels"><span>0 €</span><span id="range-maximum">200.000 €</span></div>
-        <div class="field"><label for="months">Media mensile su</label><select id="months"><option value="12">12 mensilità</option><option value="13">13 mensilità</option><option value="14">14 mensilità</option></select><p class="hint">Cambia solo la media. Il calendario mantiene 14 mensilità.</p></div>
         <fieldset class="years">
           <legend>Periodo di simulazione</legend>
           <div class="year-options">
@@ -47,75 +60,150 @@
           </div>
           <p class="hint" id="scenario-description"></p>
         </fieldset>
-        <div class="section-title"><span class="marker employee-marker"></span><h2>Dipendente</h2><span class="small-tag">Elettrico · BSS</span></div>
-        <div class="field"><label for="employeeRate">INPS a tuo carico</label><div class="money-input"><input id="employeeRate" type="text" inputmode="decimal" value="9,19" aria-describedby="rate-help error-employeeRate"><span>%</span></div><p id="rate-help" class="hint">Il fondo di integrazione salariale (0,267%) e l'eventuale 1% aggiuntivo sono calcolati a parte.</p><p class="error" id="error-employeeRate" hidden></p></div>
-        <details class="advanced"><summary>Imposte e busta paga</summary><div class="advanced-content">
-          <div class="switches" id="special-year">
-            <label class="check-field"><input id="youngRelief" type="checkbox" checked><span>Simula l'agevolazione under 30</span></label>
-            <p class="hint">Ipotesi 2027 per la prima assunzione stabile nel privato nel 2026 o 2027. Esclude il 30% dei primi 40.000 € di reddito.</p>
-            <label class="check-field"><input id="renewalRelief" type="checkbox"><span>Simula il 5% sui rinnovi BSS</span></label>
-            <p class="hint">Ipotesi separata per il 2027 con reddito dipendente 2026 entro 33.000 €. Cumulo da verificare.</p>
-          </div>
-          <label class="check-field"><input id="extraInPayroll" type="checkbox" checked><span>Ulteriore detrazione in busta paga</span></label>
-          <p class="hint">Disattiva se hai chiesto la rinuncia. L'eventuale recupero in dichiarazione resta escluso.</p>
-          <div class="field"><label for="policy">Polizza per mensilità</label><div class="money-input"><input id="policy" type="text" inputmode="decimal" value="5" aria-describedby="policy-help error-policy"><span>€</span></div><p class="hint" id="policy-help">Importo figurativo imponibile, escluso dall'accredito.</p><p class="error" id="error-policy" hidden></p></div>
-        </div></details>
-        <details class="advanced"><summary>Previdenza dipendente</summary><div class="advanced-content">
-          <label class="check-field"><input id="laborfonds" type="checkbox" checked><span>Laborfonds con il 100% del TFR</span></label>
-          <div id="fund-options">
-            <div class="field"><label for="fundRate">Laborfonds a tuo carico</label><div class="money-input"><input id="fundRate" type="text" inputmode="decimal" value="1,21" aria-describedby="fund-help error-fundRate"><span>%</span></div><p class="hint" id="fund-help">L'azienda versa l'1,21% più 24 € per 14 mensilità e gli scatti maturati.</p><p class="error" id="error-fundRate" hidden></p></div>
-            <div class="field" id="steps-field"><label for="steadySteps">Scatti BSS a regime</label><select id="steadySteps" aria-describedby="step-help"></select><p class="hint" id="step-help">Ogni scatto aggiunge 20,23 € per 14 mensilità al fondo.</p></div>
-          </div>
-          <div class="field"><label for="employeePensionRate">Aliquota pensionistica complessiva</label><div class="money-input"><input id="employeePensionRate" type="text" inputmode="decimal" value="33" aria-describedby="pension-rate-help error-employeePensionRate"><span>%</span></div><p class="hint" id="pension-rate-help">Comprende lavoratore e datore di lavoro. Il 33% è un'ipotesi da confermare per la gestione.</p><p class="error" id="error-employeePensionRate" hidden></p></div>
-          <label class="check-field"><input id="employeeCapped" type="checkbox" checked><span>Prima iscrizione previdenziale dal 1996</span></label><p class="hint">Applica il massimale INPS 2026 di 122.295 € all'imponibile contributivo e pensionabile. Disattiva se il massimale non si applica.</p>
-        </div></details>
-        <div class="section-title"><span class="marker freelance-marker"></span><h2>Partita IVA</h2><span class="small-tag">Inarcassa</span></div>
-        <div class="field"><label for="ageGroup">Fascia di età</label><select id="ageGroup"><option value="under35">Meno di 35 anni</option><option value="35plus">35 anni o più</option></select><p class="hint">La riduzione giovani richiede anche i primi 5 anni di iscrizione e il rispetto del limite di reddito.</p></div>
-        <div class="field"><label for="period">Aliquota forfettaria</label><select id="period"><option value="startup">Primi 5 anni · imposta al 5%</option><option value="ordinary">Dopo i primi 5 anni · imposta al 15%</option></select><p class="hint" id="period-help">Il 5% richiede i requisiti di nuova attività. Nel modello l'imposta sostitutiva si applica fino a 100.000 €.</p></div>
-        <div class="field" id="costs-field" hidden><label for="costs">Costi professionali annui</label><div class="money-input"><input id="costs" disabled type="text" inputmode="decimal" value="0" aria-describedby="costs-help error-costs"><span>€</span></div><p class="hint" id="costs-help">Commercialista, Ordine, RC, software e altre spese. Indica le spese al netto dell'IVA recuperabile.</p><p class="error" id="error-costs" hidden></p></div>
-        <details class="advanced"><summary>Contributi e agevolazioni</summary><div class="advanced-content">
-          <div class="field"><label for="reduction">Contribuzione Inarcassa</label><select id="reduction"><option value="auto">Automatica secondo i requisiti</option><option value="reduced">Ridotta, se spettante</option><option value="full">Intera</option></select><p class="hint">Età, anzianità di iscrizione e reddito vengono sempre verificati.</p></div>
-          <div class="field"><label for="registration">Anzianità Inarcassa</label><select id="registration"><option value="first5">Primi 5 anni solari dalla prima iscrizione</option><option value="later">Oltre i primi 5 anni</option></select><p class="hint">Distinta dagli anni di attività fiscale. L'iscrizione prima dei 35 anni è un'ipotesi da verificare.</p></div>
-          <div class="field" id="fiscal-costs-field" hidden><label for="fiscalCosts">Costi deducibili nell'ordinario</label><div class="money-input"><input id="fiscalCosts" disabled type="text" inputmode="decimal" value="" placeholder="Usa i costi professionali" aria-describedby="fiscal-costs-help error-fiscalCosts"><span>€</span></div><p class="hint" id="fiscal-costs-help">Vuoto: si assume deducibile tutto il costo annuo. Inserisci la quota fiscalmente deducibile se diversa, incluse le quote di ammortamento.</p><p class="error" id="error-fiscalCosts" hidden></p></div>
-          <div class="field"><label for="integrativeCreditRate">Quota integrativo destinata alla pensione</label><div class="money-input"><input id="integrativeCreditRate" type="text" inputmode="decimal" value="50" aria-describedby="credit-help error-integrativeCreditRate"><span>%</span></div><p class="hint" id="credit-help">50% per una nuova iscrizione senza anzianità ante 2013. Con il massimale del volume di affari pensionabile.</p><p class="error" id="error-integrativeCreditRate" hidden></p></div>
-          <div class="field"><label for="deductible">Contributi versati deducibili</label><div class="money-input"><input id="deductible" type="text" inputmode="decimal" value="0" placeholder="Usa contributi annui stimati" aria-describedby="deductible-help error-deductible"><span>€</span></div><p class="hint" id="deductible-help">Vuoto: deduci i contributi annui stimati. Zero: nessun contributo versato dedotto, come nel file Excel iniziale.</p><p class="error" id="error-deductible" hidden></p></div>
-        </div></details>
+        <details id="settings" open>
+          <summary id="settings-title">Parametri del dipendente</summary>
+          <fieldset id="employee-controls" data-for="employee">
+            <legend class="sr-only">Parametri del dipendente</legend>
+            <div class="field inline-field average-field">
+              <label for="months">Media su</label>
+              <select id="months" aria-describedby="months-note"><option value="12">12 mensilità</option><option value="13">13 mensilità</option><option value="14">14 mensilità</option></select>
+            </div>
+            <p class="sr-only" id="months-note">La scelta cambia solo la media. Il calendario mantiene 14 mensilità.</p>
+            <div class="fund-group">
+              <label class="check-field fund-toggle">
+                <input id="laborfonds" type="checkbox" checked aria-controls="fund-options" aria-describedby="tfr-status">
+                <span>Previdenza complementare</span>
+              </label>
+              <p class="fund-status" id="tfr-status">100% del TFR a Laborfonds</p>
+              <div id="fund-options">
+                <div class="field inline-field">
+                  <label for="fundRate">La tua quota</label>
+                  <select id="fundRate" aria-describedby="error-fundRate">
+                    <option value="1.21">1,21%</option>
+                    <option value="2">2%</option>
+                    <option value="3">3%</option>
+                    <option value="4">4%</option>
+                    <option value="5">5%</option>
+                    <option value="6">6%</option>
+                    <option value="7">7%</option>
+                    <option value="8">8%</option>
+                    <option value="9">9%</option>
+                    <option value="10">10%</option>
+                  </select>
+                </div>
+                <p class="error" id="error-fundRate" hidden></p>
+                <details class="fund-settings">
+                  <summary>Contributi aziendali</summary>
+                  <div class="field inline-field">
+                    <label for="employerRate">Quota azienda</label>
+                    <div class="money-input"><input id="employerRate" inputmode="decimal" value="1,21" aria-describedby="error-employerRate"><span>%</span></div>
+                  </div>
+                  <p class="error" id="error-employerRate" hidden></p>
+                  <div class="field inline-field">
+                    <label for="employerFixed">Fisso mensile</label>
+                    <div class="money-input"><input id="employerFixed" inputmode="decimal" value="24" aria-describedby="fixed-help error-employerFixed"><span>€</span></div>
+                  </div>
+                  <p class="error" id="error-employerFixed" hidden></p>
+                  <p class="hint" id="fixed-help">La quota fissa è versata per 14 mensilità.</p>
+                  <div class="field" id="steps-field"><label for="steadySteps">Scatti BSS a regime</label><select id="steadySteps" aria-describedby="step-help"></select><p class="hint" id="step-help">Ogni scatto aggiunge 20,23 € per 14 mensilità al fondo.</p></div>
+                  <p class="hint" id="current-steps"></p>
+                </details>
+              </div>
+            </div>
+            <details class="advanced"><summary>Contributi INPS</summary><div class="advanced-content">
+              <div class="field"><label for="employeeRate">INPS a tuo carico</label><div class="money-input"><input id="employeeRate" type="text" inputmode="decimal" value="9,19" aria-describedby="rate-help error-employeeRate"><span>%</span></div><p id="rate-help" class="hint">Il fondo di integrazione salariale (0,267%) e l'eventuale 1% aggiuntivo sono calcolati a parte.</p><p class="error" id="error-employeeRate" hidden></p></div>
+              <div class="field"><label for="employeePensionRate">Aliquota pensionistica complessiva</label><div class="money-input"><input id="employeePensionRate" type="text" inputmode="decimal" value="33" aria-describedby="pension-rate-help error-employeePensionRate"><span>%</span></div><p class="hint" id="pension-rate-help">Comprende lavoratore e datore di lavoro. Il 33% è un'ipotesi da confermare per la gestione.</p><p class="error" id="error-employeePensionRate" hidden></p></div>
+              <label class="check-field"><input id="employeeCapped" type="checkbox" checked><span>Prima iscrizione previdenziale dal 1996</span></label><p class="hint">Applica il massimale INPS 2026 di 122.295 € all'imponibile contributivo e pensionabile. Disattiva se il massimale non si applica.</p>
+            </div></details>
+            <details class="advanced"><summary>Imposte e busta paga</summary><div class="advanced-content">
+              <div class="switches" id="special-year">
+                <label class="check-field"><input id="youngRelief" type="checkbox" checked><span>Simula l'agevolazione under 30</span></label>
+                <p class="hint">Ipotesi 2027 per la prima assunzione stabile nel privato nel 2026 o 2027. Esclude il 30% dei primi 40.000 € di reddito.</p>
+                <label class="check-field"><input id="renewalRelief" type="checkbox"><span>Simula il 5% sui rinnovi BSS</span></label>
+                <p class="hint">Ipotesi separata per il 2027 con reddito dipendente 2026 entro 33.000 €. Cumulo da verificare.</p>
+              </div>
+              <label class="check-field"><input id="extraInPayroll" type="checkbox" checked><span>Ulteriore detrazione in busta paga</span></label>
+              <p class="hint">Disattiva se hai chiesto la rinuncia. L'eventuale recupero in dichiarazione resta escluso.</p>
+              <div class="field"><label for="policy">Polizza per mensilità</label><div class="money-input"><input id="policy" type="text" inputmode="decimal" value="5" aria-describedby="policy-help error-policy"><span>€</span></div><p class="hint" id="policy-help">Importo figurativo imponibile, escluso dall'accredito.</p><p class="error" id="error-policy" hidden></p></div>
+            </div></details>
+          </fieldset>
+          <fieldset id="freelance-controls" data-for="freelance" hidden disabled>
+            <legend class="sr-only">Parametri della partita IVA</legend>
+            <div class="field"><label for="ageGroup">Fascia di età</label><select id="ageGroup"><option value="under35">Meno di 35 anni</option><option value="35plus">35 anni o più</option></select><p class="hint">La riduzione giovani richiede anche i primi 5 anni di iscrizione e il rispetto del limite di reddito.</p></div>
+            <div class="field"><label for="period">Aliquota forfettaria</label><select id="period"><option value="startup">Primi 5 anni · imposta al 5%</option><option value="ordinary">Dopo i primi 5 anni · imposta al 15%</option></select><p class="hint" id="period-help">Il 5% richiede i requisiti di nuova attività. Nel modello l'imposta sostitutiva si applica fino a 100.000 €.</p></div>
+            <div class="field" id="costs-field" hidden><label for="costs">Costi professionali annui</label><div class="money-input"><input id="costs" disabled type="text" inputmode="decimal" value="0" aria-describedby="costs-help error-costs"><span>€</span></div><p class="hint" id="costs-help">Commercialista, Ordine, RC, software e altre spese. Indica le spese al netto dell'IVA recuperabile.</p><p class="error" id="error-costs" hidden></p></div>
+            <details class="advanced"><summary>Contributi e agevolazioni</summary><div class="advanced-content">
+              <div class="field"><label for="reduction">Contribuzione Inarcassa</label><select id="reduction"><option value="auto">Automatica secondo i requisiti</option><option value="reduced">Ridotta, se spettante</option><option value="full">Intera</option></select><p class="hint">Età, anzianità di iscrizione e reddito vengono sempre verificati.</p></div>
+              <div class="field"><label for="registration">Anzianità Inarcassa</label><select id="registration"><option value="first5">Primi 5 anni solari dalla prima iscrizione</option><option value="later">Oltre i primi 5 anni</option></select><p class="hint">Distinta dagli anni di attività fiscale. L'iscrizione prima dei 35 anni è un'ipotesi da verificare.</p></div>
+              <div class="field" id="fiscal-costs-field" hidden><label for="fiscalCosts">Costi deducibili nell'ordinario</label><div class="money-input"><input id="fiscalCosts" disabled type="text" inputmode="decimal" value="" placeholder="Usa i costi professionali" aria-describedby="fiscal-costs-help error-fiscalCosts"><span>€</span></div><p class="hint" id="fiscal-costs-help">Il campo vuoto considera deducibili tutti i costi. Inserisci la quota fiscalmente deducibile se diversa, incluse le quote di ammortamento.</p><p class="error" id="error-fiscalCosts" hidden></p></div>
+              <div class="field"><label for="integrativeCreditRate">Quota integrativo destinata alla pensione</label><div class="money-input"><input id="integrativeCreditRate" type="text" inputmode="decimal" value="50" aria-describedby="credit-help error-integrativeCreditRate"><span>%</span></div><p class="hint" id="credit-help">50% per una nuova iscrizione senza anzianità ante 2013. Con il massimale del volume di affari pensionabile.</p><p class="error" id="error-integrativeCreditRate" hidden></p></div>
+              <div class="field"><label for="deductible">Contributi versati deducibili</label><div class="money-input"><input id="deductible" type="text" inputmode="decimal" value="0" placeholder="Usa contributi annui stimati" aria-describedby="deductible-help error-deductible"><span>€</span></div><p class="hint" id="deductible-help">Il campo vuoto usa i contributi annui stimati. Con zero non viene applicata la deduzione.</p><p class="error" id="error-deductible" hidden></p></div>
+            </div></details>
+          </fieldset>
+        </details>
       </form>
-      <div class="location-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/></svg><div><strong>Riva del Garda, Trentino</strong><p id="location-year"></p></div></div>
-      <p id="save-status" class="save-status">Il lordo riparte da 40.007,83 € a ogni ricarica. Le altre impostazioni restano salvate.</p>
+      <div class="location-note"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 10c0 5-7.5 12-7.5 12S4.5 15 4.5 10a7.5 7.5 0 1 1 15 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>Riva del Garda, Trentino</div>
+      <p id="save-status" class="save-status">Il lordo riparte da 40.007,83 € a ogni ricarica. Le preferenze restano in questo browser.</p>
     </aside>
-    <main id="main">
-      <section class="intro"><div><div class="eyebrow" id="period-heading">REDDITI / CONFRONTO</div><h1>STIPENDIO</h1><p>Netto e previdenza a parità di lordo annuo.</p></div><button id="export" class="button secondary">Esporta riepilogo <span aria-hidden="true">↓</span></button></section>
-      <div id="invalid-notice" class="notice invalid-notice" role="status" hidden>Correggi i dati evidenziati per aggiornare i risultati.</div>
-      <div id="results">
-        <div class="result-grid" aria-live="polite" aria-atomic="true">
-          <section class="net-card employee-card" aria-labelledby="employee-title"><div class="net-heading"><span class="label-with-dot"><i class="marker employee-marker"></i><h2 id="employee-title">Dipendente</h2></span><span class="card-tag" id="employee-tag">IRPEF</span></div><div class="net-label">NETTO ANNUO</div><div class="net-value" id="employee-net">—</div><div class="monthly"><strong id="employee-monthly">—</strong><span class="monthly-description">/ mese su 12 mensilità</span></div><div class="pension-block">
-            <div class="net-label">PENSIONE</div>
-            <div class="net-value pension-value" id="employee-pension">—</div>
-            <p class="pension-caption">Contributi annui stimati, incluso il TFR conferito</p>
-            <dl class="fund-lines">
-              <div><dt>INPS</dt><dd id="pension-inps">—</dd></div>
-              <div><dt>LABORFONDS</dt><dd id="pension-fund">—</dd></div>
-            </dl>
-            <details class="fund-detail" id="fund-detail"><summary>Versamenti a Laborfonds</summary><dl id="fund-breakdown"></dl></details>
-          </div><div class="composition" id="employee-composition" aria-hidden="true"></div><dl class="card-details"><div><dt>Contributi a tuo carico</dt><dd id="employee-contributions">—</dd></div><div><dt>Imposte nette</dt><dd id="employee-taxes">—</dd></div><div><dt>Benefici fiscali aggiunti</dt><dd id="employee-benefits">—</dd></div></dl></section>
-          <section id="freelance-card" class="net-card freelance-card" aria-labelledby="freelance-title"><div class="net-heading"><span class="label-with-dot"><i class="marker freelance-marker"></i><h2 id="freelance-title">Partita IVA</h2></span><span class="card-tag" id="tax-tag">Forfettario 5%</span></div><div class="net-label">NETTO ANNUO</div><div class="net-value" id="freelance-net">—</div><div class="monthly"><strong id="freelance-monthly">—</strong><span class="monthly-description">/ mese su 12 mensilità</span></div><div class="pension-block">
-            <div class="net-label">PENSIONE</div>
-            <div class="net-value pension-value" id="freelance-pension">—</div>
-            <p class="pension-caption">Contributi pensionistici annui stimati</p>
-            <dl class="fund-lines"><div><dt>INARCASSA</dt><dd id="pension-inarcassa">—</dd></div></dl>
-            <details class="fund-detail"><summary>Versamenti a Inarcassa</summary><dl id="inarcassa-breakdown"></dl></details>
-          </div><div class="composition" id="freelance-composition" aria-hidden="true"></div><dl class="card-details"><div><dt>Contributi a tuo carico</dt><dd id="freelance-contributions">—</dd></div><div><dt id="freelance-tax-label">Imposta sostitutiva</dt><dd id="freelance-taxes">—</dd></div><div id="costs-result" hidden><dt>Costi professionali</dt><dd id="freelance-costs">—</dd></div></dl></section>
+    <main id="main" tabindex="-1">
+      <div class="intro">
+        <div>
+          <div class="title-line"><h1 id="page-title">STIPENDIO</h1><span id="period-heading" class="tag">2027</span></div>
+          <p id="subtitle">CCNL Elettrico · Livello BSS · 14 mensilità</p>
         </div>
-        <div id="warnings" class="warnings" aria-live="polite"></div>
-        <section class="panel payroll-panel" aria-labelledby="payroll-title">
+        <button id="export" class="button" type="button" aria-label="Esporta riepilogo CSV"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>Esporta <span class="long-label">riepilogo</span></span></button>
+      </div>
+      <p class="notice" role="status" id="invalid-notice" hidden>Correggi i campi evidenziati per aggiornare i risultati.</p>
+      <div id="results">
+        <div class="result-grid">
+          <section class="panel summary-card net-card" aria-labelledby="net-label">
+            <div class="card-heading">
+              <h2 class="eyebrow" id="net-label"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 9V7H5a2 2 0 0 1 0-4h13v4M3 5v13c0 1.1.9 2 2 2h15v-4"/><path d="M21 11h-5a2 2 0 1 0 0 4h5z"/></svg>Netto annuo</h2>
+              <span class="tag" id="tax-tag"></span>
+            </div>
+            <div class="net-value" id="net" aria-live="polite" aria-atomic="true">—</div>
+            <p class="monthly"><strong id="monthly">—</strong><span id="monthly-description"></span></p>
+            <div class="composition" id="composition" aria-hidden="true"></div>
+            <dl class="card-details">
+              <div><dt id="total-label">Lordo annuo</dt><dd id="total-gross">—</dd></div>
+              <div><dt>Contributi a tuo carico</dt><dd id="contributions">—</dd></div>
+              <div><dt id="tax-label">Imposte nette</dt><dd id="taxes">—</dd></div>
+              <div id="benefits-result" hidden><dt>Benefici fiscali</dt><dd id="benefits">—</dd></div>
+              <div id="costs-result" hidden><dt>Costi professionali</dt><dd id="freelance-costs">—</dd></div>
+            </dl>
+          </section>
+          <section class="panel summary-card pension-card" aria-labelledby="pension-label">
+            <div class="card-heading">
+              <h2 class="eyebrow" id="pension-label"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="9" cy="6" rx="6.5" ry="3"/><path d="M2.5 6v5c0 1.7 2.9 3 6.5 3m-6.5-3v5c0 1.7 2.9 3 6.5 3M15.5 6v2"/><circle cx="16.5" cy="15.5" r="5.5"/></svg>Pensione</h2>
+            </div>
+            <div class="pension-value" id="pension">—</div>
+            <p id="pension-caption"></p>
+            <div class="pension-info" data-for="employee">
+              <dl class="card-details">
+                <div><dt>INPS</dt><dd id="pension-inps">—</dd></div>
+                <div id="fund-result"><dt>Laborfonds</dt><dd id="pension-fund">—</dd></div>
+                <div id="tfr-row"><dt id="tfr-label">di cui TFR</dt><dd id="tfr-value">—</dd></div>
+              </dl>
+              <details id="fund-detail" class="fund-detail">
+                <summary>Versamenti a Laborfonds</summary>
+                <dl id="fund-breakdown" class="card-details"></dl>
+              </details>
+            </div>
+            <div class="pension-info" data-for="freelance" hidden>
+              <dl class="card-details" id="inarcassa-breakdown"></dl>
+              <p class="hint" id="pension-note"></p>
+            </div>
+          </section>
+        </div>
+        <div id="warnings" aria-live="polite"></div>
+        <section class="panel payroll-panel" data-for="employee" aria-labelledby="payroll-title">
           <div class="panel-heading">
-            <div><div class="eyebrow" id="payroll-period">DIPENDENTE</div><h2 id="payroll-title">Netto mese per mese</h2></div>
+            <h2 id="payroll-title"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 14h2m4 0h2m-8 3h2"/></svg>Netto mese per mese</h2>
             <div class="legend"><span><i class="marker employee-marker"></i>Stipendio</span><span><i class="marker pay-marker"></i>14ª e 13ª</span></div>
           </div>
           <div id="payroll-bars" class="payroll-bars" aria-hidden="true"></div>
           <details class="full-detail payroll-data">
-            <summary>Stipendio, mensilità aggiuntive e addizionale</summary>
+            <summary>Dettaglio mensile e addizionale</summary>
             <div class="table-scroll"><table><caption>Accrediti mensili stimati per il lavoro dipendente</caption>
               <thead><tr><th scope="col">Mese</th><th scope="col">Addizionale inclusa</th><th scope="col">Stipendio netto</th><th scope="col">Extra netto</th><th scope="col">Totale netto</th></tr></thead>
               <tbody id="payroll-rows"></tbody><tfoot id="payroll-total"></tfoot>
@@ -123,66 +211,79 @@
           </details>
           <p class="panel-note" id="payroll-note"></p>
         </section>
-        <section class="panel chart-panel" aria-labelledby="chart-title"><div class="panel-heading"><div><div class="eyebrow">COME CAMBIA IL NETTO</div><h2 id="chart-title">Al crescere del lordo annuo</h2><p id="chart-subtitle">Intervallo proporzionato al lordo inserito.</p></div><div class="legend"><span><i class="marker employee-marker"></i>Dipendente</span><span><i class="marker freelance-marker"></i>Partita IVA</span></div></div><div id="chart" class="chart"></div><details class="chart-table"><summary>Leggi i valori del grafico</summary><div class="table-scroll"><table><caption>Netto annuo alle principali soglie di lordo</caption><thead><tr><th scope="col">Lordo annuo</th><th scope="col">Dipendente</th><th scope="col">Partita IVA</th></tr></thead><tbody id="chart-table-body"></tbody></table></div></details></section>
+        <section class="panel invoice-panel" data-for="freelance" aria-labelledby="invoice-title" hidden>
+          <div class="panel-heading"><h2 id="invoice-title"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V3h14v18l-3.5-2-3.5 2-3.5-2zM9 8h6M9 12h6"/></svg>Fatturazione annua</h2></div>
+          <dl id="invoice-amounts"></dl>
+          <p class="panel-note" id="invoice-note"></p>
+        </section>
         <details class="panel calculation-panel">
-          <summary>Il calcolo completo</summary>
-          <div class="detail-columns">
-            <section><h3 class="employee-text"><i class="marker employee-marker"></i>Dipendente</h3><div id="employee-detail"></div></section>
-            <section><h3 class="freelance-text"><i class="marker freelance-marker"></i>Partita IVA</h3><div id="freelance-detail"></div></section>
-          </div>
+          <summary><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8.5 6h7M9 11h.1m3 0h.1m3 0h.1M9 14.5h.1m3 0h.1m3 0v3.5M9 18h.1m3 0h.1"/></svg>Il calcolo completo</summary>
+          <div class="detail-columns" id="calculation"></div>
         </details>
       </div>
-      <div class="model-note"><strong>Ipotesi di calcolo</strong><p>CCNL Elettrico, 14 mensilità, nessun altro reddito o premio. Le misure del 2027 sono una simulazione sul disegno di legge al 25 dicembre 2026. I parametri contributivi Inarcassa sono quelli del 2026. Le cifre sotto PENSIONE indicano versamenti annui e accantonamenti, prima di spese e rendimenti.</p></div>
-      <footer><span>RAL · Davide Boschetti</span><button class="text-button" id="footer-method">Ipotesi, limiti e fonti</button><a href="https://github.com/dbosch99/RAL" target="_blank" rel="noopener noreferrer">Progetto su GitHub</a></footer>
+      <footer>
+        <p id="model-note"></p>
+        <div class="footer-links">
+          <button type="button" class="text-button" id="footer-method">Ipotesi, limiti e fonti</button>
+          <a href="https://github.com/dbosch99/RAL" target="_blank" rel="noopener noreferrer">Progetto su GitHub</a>
+        </div>
+      </footer>
     </main>
   </div>
-  <dialog id="method-dialog" aria-labelledby="method-title"><div class="dialog-header"><div><div class="eyebrow">IL MODELLO IN CHIARO</div><h2 id="method-title">Metodo, ipotesi e fonti</h2></div><button class="close-button" id="close-method" aria-label="Chiudi metodo e ipotesi">×</button></div><div class="dialog-content">
-    <h3>Due attività a confronto</h3>
-    <p>La simulazione confronta un anno intero con lo stesso lordo a Riva del Garda, senza altri redditi, premi di risultato o familiari a carico. Il periodo determina gli scaglioni IRPEF per entrambe le alternative. I soli parametri previdenziali di Inarcassa restano quelli del modello 2026. Il sito non aggiorna automaticamente le norme.</p>
-    <h3>Dipendente del settore elettrico</h3>
-    <p>La RAL include 14 mensilità. La quattordicesima di giugno esclude 10,33 € di elemento distinto della retribuzione (EDR). La tredicesima è a dicembre. Si ipotizza una RAL costante con gli aumenti assorbiti. Le polizze figurative aumentano l'imponibile senza generare un accredito. I contributi comprendono la quota INPS del lavoratore, lo 0,267% per il fondo di integrazione salariale e l'1% aggiuntivo oltre 56.224 €. Per soglia e massimale INPS si usano i valori del 2026 in attesa degli aggiornamenti.</p>
-    <h3>Scenari fiscali</h3>
-    <p><strong>2027.</strong> Simulazione sul disegno di legge di bilancio approvato dalla Camera, ancora in iter al 25 dicembre 2026. Per il primo impiego a tempo indeterminato nel settore privato nel 2026 o 2027, prima di compiere 30 anni, si esclude il 30% del reddito fino a un massimo di 12.000 €. La quota esente resta nel riferimento per le detrazioni e per la soglia provinciale. Si assume un saldo delle addizionali 2026 pari a zero.</p>
-    <p>Il 5% sui rinnovi è una simulazione facoltativa, inizialmente disattivata. Richiede un reddito da lavoro dipendente 2026 entro 33.000 €. Si ipotizza che tutte le tranche BSS dal 2025 siano ammesse, incluse quelle assorbite. Si sottrae la relativa base al netto dei contributi prima del calcolo IRPEF. Applicazione e cumulo sono da confermare in busta paga.</p>
-    <p><strong>2028.</strong> IRPEF ordinaria e saldo provinciale sul reddito 2027, ricostruito a parità di lordo con le opzioni del 2027. <strong>A regime.</strong> Tassazione ordinaria anche l'anno precedente. Come esempio si usa il 2029, con due scatti modificabili. Entrambe sono proiezioni a regole invariate.</p>
-    <p>IRPEF del 23% fino a 28.000 €, del 33% fino a 55.000 € nel 2027 e 50.000 € negli altri scenari, poi del 43%. Sono incluse le detrazioni da lavoro dipendente e, se attiva, l'ulteriore detrazione in busta. L'addizionale trentina è stimata in 11 rate fino a novembre con soglia di esenzione di 30.000 €, 1,23% fino a 50.000 € e 1,73% oltre. Per verificare la soglia si usa prudenzialmente anche la quota under 30 esente, poi si applica l'aliquota all'imponibile ridotto. Addizionale comunale ipotizzata nulla.</p>
-    <h3>Previdenza</h3>
-    <p>La voce PENSIONE somma gli importi annui stimati destinati alla previdenza, prima di rendimenti e spese. L'INPS comprende lavoratore e datore con aliquota di computo iniziale del 33%. Per la prima iscrizione dal 1996 il massimale è stimato in 122.295 €. Il fondo di integrazione salariale resta fuori dal montante.</p>
-    <p>Laborfonds comprende il contributo personale, l'1,21% del datore, 24 € per 14 mensilità, gli scatti BSS e tutto il TFR maturato, stimato al 6,91%. Si assume che il primo scatto decorra da gennaio 2028. Ogni scatto aggiunge 20,23 € per 14 mensilità fino a dieci scatti. Solo il contributo personale viene trattenuto sullo stipendio. Il limite di deducibilità ordinario di 5.300 € include il datore ed esclude il TFR. Disattivando Laborfonds si escludono tutti i versamenti al fondo dal confronto.</p>
-    <p>Per Inarcassa si sommano il soggettivo e la quota dell'integrativo accreditata al montante. Sono esclusi maternità, paternità e integrazioni figurative giovani. Il massimale del soggettivo è 147.300 €, il volume pensionabile per l'integrativo è 193.600 €.</p>
-    <h3>Partita IVA e Inarcassa</h3>
-    <p>Il confronto simula un anno intero con compensi uguali nell'anno precedente, prima del 4% integrativo. Il disegno di legge 2027 mantiene la soglia di 85.000 € per la franchigia IVA e propone 100.000 € per il regime forfettario ai fini delle imposte sul reddito. Il modello applica queste soglie anche alle proiezioni successive.</p>
-    <p>Fino a 100.000 € inclusi si assume un reddito pari al 78% dei compensi, con imposta sostitutiva del 5% se spettante o del 15%. Oltre 85.000 € si simula l'IVA al 22% sui compensi comprensivi del 4%. L'IVA resta esclusa dal netto. Oltre 100.000 € si applica l'IRPEF ordinaria sul reddito al netto di costi deducibili e contributi dedotti.</p>
-    <p>L'accesso al regime è ipotizzato. Nella transizione in corso d'anno il testo prevede soglie di uscita immediata diverse, 100.000 € per l'IVA e 115.000 € per l'IRPEF. La simulazione non ricostruisce questo passaggio né verifica eventuali cause di esclusione.</p>
-    <p>Contributo soggettivo ordinario 14,5%, minimo 2.785 €; integrativo 4%, minimo 850 €. Riduzione giovani: soggettivo al 7,25% e minimi a un terzo, con arrotondamento ai centesimi. Soglia di reddito professionale per la riduzione: 49.907 €. La riduzione si applica soltanto selezionando meno di 35 anni e i primi cinque anni solari di iscrizione, entro il limite di reddito. Questi requisiti restano necessari anche scegliendo Ridotta. La scelta Intera esclude l'agevolazione. Gli anni di attività fiscale e l'anzianità Inarcassa sono indipendenti. I periodi parziali e il compimento dei 35 anni durante l'anno non sono ricostruiti.</p><p><strong>Quota maternità/paternità: 65,50 €, provvisoria nel file di origine.</strong> Non sono modellati contributi volontari, deroga ai minimi, periodi parziali o prestazioni estere. Iscrizione all'Ordine e a Inarcassa e tutte le cause di esclusione dal forfettario vanno verificate separatamente.</p>
-    <h3>Deduzioni e costi</h3>
-    <p>Nel campo contributi deducibili, zero indica nessun versamento dedotto. Il campo vuoto usa i contributi annui stimati. Per scelta del simulatore, i costi professionali vengono considerati solo oltre 85.000 € e riducono il netto disponibile. Nell'ordinario, il campo dei costi deducibili vuoto assume deducibili tutti i costi effettivi. Inserisci zero per escludere la deduzione. Non sono simulati perdite, crediti IVA, rimborsi o altri redditi.</p>
-    <h3>Grafico</h3><p>Entrambi gli assi vanno da zero al lordo inserito. La tabella riporta anche gli eventuali netti negativi. Lo slider arriva a 200.000 €. Per importi superiori usa il campo numerico.</p>
+  <dialog id="method-dialog" aria-labelledby="method-title"><div class="dialog-header"><div><div class="eyebrow">RAL</div><h2 id="method-title">Metodo, ipotesi e fonti</h2></div><button class="close-button" id="close-method" aria-label="Chiudi metodo e ipotesi">×</button></div><div class="dialog-content">
+    <p>La simulazione copre un anno intero a Riva del Garda, senza altri redditi o familiari a carico. Le misure fiscali del 2027 seguono il disegno di legge al 25 dicembre 2026, ancora in discussione. I parametri non si aggiornano automaticamente.</p>
+    <div data-for="employee">
+      <h3>Dipendente del settore elettrico</h3>
+      <p>La RAL include 14 mensilità. La quattordicesima di giugno esclude 10,33 € di elemento distinto della retribuzione (EDR). La tredicesima è a dicembre. Si ipotizza una RAL costante con gli aumenti assorbiti. Le polizze figurative aumentano l'imponibile senza generare un accredito. I contributi comprendono la quota INPS del lavoratore, lo 0,267% per il fondo di integrazione salariale e l'1% aggiuntivo oltre 56.224 €. Per soglia e massimale INPS si usano i valori del 2026 in attesa degli aggiornamenti.</p>
+      <h3>Scenari fiscali</h3>
+      <p><strong>2027.</strong> Simulazione sul disegno di legge di bilancio approvato dalla Camera, ancora in iter al 25 dicembre 2026. Per il primo impiego a tempo indeterminato nel settore privato nel 2026 o 2027, prima di compiere 30 anni, si esclude il 30% del reddito fino a un massimo di 12.000 €. La quota esente resta nel riferimento per le detrazioni e per la soglia provinciale. Si assume un saldo delle addizionali 2026 pari a zero.</p>
+      <p>Il 5% sui rinnovi è una simulazione facoltativa, inizialmente disattivata. Richiede un reddito da lavoro dipendente 2026 entro 33.000 €. Si ipotizza che tutte le tranche BSS dal 2025 siano ammesse, incluse quelle assorbite. Si sottrae la relativa base al netto dei contributi prima del calcolo IRPEF. Applicazione e cumulo sono da confermare in busta paga.</p>
+      <p><strong>2028.</strong> IRPEF ordinaria e saldo provinciale sul reddito 2027, ricostruito a parità di lordo con le opzioni del 2027. <strong>A regime.</strong> Tassazione ordinaria anche l'anno precedente. Come esempio si usa il 2029, con due scatti modificabili. Entrambe sono proiezioni a regole invariate.</p>
+      <p>IRPEF del 23% fino a 28.000 €, del 33% fino a 55.000 € nel 2027 e 50.000 € negli altri scenari, poi del 43%. Sono incluse le detrazioni da lavoro dipendente e, se attiva, l'ulteriore detrazione in busta. L'addizionale trentina è stimata in 11 rate fino a novembre con soglia di esenzione di 30.000 €, 1,23% fino a 50.000 € e 1,73% oltre. Per verificare la soglia si usa prudenzialmente anche la quota under 30 esente, poi si applica l'aliquota all'imponibile ridotto. Addizionale comunale ipotizzata nulla.</p>
+      <h3>Previdenza</h3>
+      <p>La voce PENSIONE somma gli importi annui stimati destinati alla previdenza, prima di rendimenti e spese. L'INPS comprende lavoratore e datore con aliquota di computo iniziale del 33%. Per la prima iscrizione dal 1996 il massimale è stimato in 122.295 €. Il fondo di integrazione salariale resta fuori dal montante.</p>
+      <p>Con la previdenza complementare attiva, Laborfonds riceve la quota personale, la quota aziendale, gli scatti BSS e il 100% del TFR maturando. Il profilo iniziale usa l'1,21% personale e l'1,21% aziendale più 24 € per 14 mensilità, inclusi i 4 € aggiuntivi dal 2027. La prima misura di sostegno previdenziale è prevista da gennaio 2028. Ogni scatto aggiunge 20,23 € per 14 mensilità fino a dieci scatti. Gli importi aziendali sono modificabili per simulare altre condizioni.</p>
+      <p>Solo il contributo personale viene trattenuto sullo stipendio. Il limite di deducibilità ordinario di 5.300 € comprende il datore ed esclude il TFR. Il TFR annuo è stimato al 6,91% della RAL. Nel caso senza fondo resta separato dal netto e dalla pensione. Questa simulazione esclude anche gli scatti al fondo, senza convertirli in stipendio. La spunta serve solo a confrontare gli scenari e non modifica un'adesione già effettuata.</p>
     <h3>Stipendi e arrotondamenti</h3><p>La media divide il netto per 12, 13 o 14. Il calendario stima i pagamenti, ripartisce le detrazioni per giorni e applica alle mensilità aggiuntive l'aliquota marginale stimata. Le differenze di arrotondamento si compensano a dicembre. Il totale coincide con il netto annuo. Le trattenute reali possono variare per conguagli e tempi di applicazione delle misure.</p>
+    </div>
+    <div data-for="freelance" hidden>
+      <h3>Partita IVA e Inarcassa</h3>
+      <p>Si ipotizzano gli stessi compensi dell'anno precedente, al netto del 4% integrativo. Il disegno di legge 2027 mantiene la soglia di 85.000 € per la franchigia IVA e propone 100.000 € per il regime forfettario ai fini delle imposte sul reddito. Il modello applica queste soglie anche alle proiezioni successive.</p>
+      <p>Fino a 100.000 € inclusi si assume un reddito pari al 78% dei compensi, con imposta sostitutiva del 5% se spettante o del 15%. Oltre 85.000 € si simula l'IVA al 22% sui compensi comprensivi del 4%. L'IVA resta esclusa dal netto. Oltre 100.000 € si applica l'IRPEF ordinaria sul reddito al netto di costi deducibili e contributi dedotti.</p>
+      <p>L'accesso al regime è ipotizzato. Nella transizione in corso d'anno il testo prevede soglie di uscita immediata diverse, 100.000 € per l'IVA e 115.000 € per l'IRPEF. La simulazione non ricostruisce questo passaggio né verifica eventuali cause di esclusione.</p>
+      <p>Contributo soggettivo ordinario 14,5%, minimo 2.785 €; integrativo 4%, minimo 850 €. Riduzione giovani: soggettivo al 7,25% e minimi a un terzo, con arrotondamento ai centesimi. Soglia di reddito professionale per la riduzione: 49.907 €. La riduzione si applica soltanto selezionando meno di 35 anni e i primi cinque anni solari di iscrizione, entro il limite di reddito. Questi requisiti restano necessari anche scegliendo Ridotta. La scelta Intera esclude l'agevolazione. Gli anni di attività fiscale e l'anzianità Inarcassa sono indipendenti. I periodi parziali e il compimento dei 35 anni durante l'anno non sono ricostruiti.</p><p><strong>Quota maternità/paternità: 65,50 €, provvisoria nel file di origine.</strong> Non sono modellati contributi volontari, deroga ai minimi, periodi parziali o prestazioni estere. Iscrizione all'Ordine e a Inarcassa e tutte le cause di esclusione dal forfettario vanno verificate separatamente.</p>
+      <h3>Deduzioni e costi</h3>
+      <p>Nel campo contributi deducibili, zero indica nessun versamento dedotto. Il campo vuoto usa i contributi annui stimati. Per scelta del simulatore, i costi professionali vengono considerati solo oltre 85.000 € e riducono il netto disponibile. Nell'ordinario, il campo dei costi deducibili vuoto assume deducibili tutti i costi effettivi. Inserisci zero per escludere la deduzione. Non sono simulati perdite, crediti IVA, rimborsi o altri redditi.</p>
+      <h3>Previdenza</h3>
+    <p>Per Inarcassa si sommano il soggettivo e la quota dell'integrativo accreditata al montante. Sono esclusi maternità, paternità e integrazioni figurative giovani. Il massimale del soggettivo è 147.300 €, il volume pensionabile per l'integrativo è 193.600 €.</p>
+      <h3>Media e aliquote</h3>
+      <p>La media mensile corrisponde al netto annuo diviso per dodici. Nel regime ordinario si simula l'IRPEF al 23% fino a 28.000 €, al 33% fino a 55.000 € nel 2027 o a 50.000 € negli altri scenari e al 43% oltre il secondo limite.</p>
+    </div>
     <h3>Riferimenti del modello</h3><ul class="sources">
       <li><a href="https://documenti.camera.it/leg19/dossier/testi/ID0016d.htm" target="_blank" rel="noopener noreferrer">Camera dei deputati · Manovra 2027, commi 25, 29-31 e 174</a></li>
-      <li><a href="https://www.senato.it/service/PDF/PDFServer/BGT/1533374.pdf#page=78" target="_blank" rel="noopener noreferrer">Senato · Scaglioni IRPEF e soglie del forfettario proposte per il 2027</a></li>
-      <li><a href="https://gme.mercatoelettrico.org/portals/0/Documents/en-us/20261030_CCNL_Elettrico.pdf#page=143" target="_blank" rel="noopener noreferrer">CCNL Elettrico · Mensilità aggiuntive e previdenza, artt. 40 e 46</a></li>
-      <li><a href="https://www.flaeicisl.org/contratti/ccnl-settore-elettrico-2025/tabelle-retributive" target="_blank" rel="noopener noreferrer">FLAEI · Tabelle del settore elettrico</a></li>
-      <li><a href="https://www.laborfonds.it/images/pdf/documenti-del-fondo/nota-informativa/IT_NotaInformativa.pdf#page=57" target="_blank" rel="noopener noreferrer">Laborfonds · Aliquote del settore elettrico</a></li>
-      <li><a href="https://www.covip.it/sites/default/files/i_vantaggi_fiscali_della_previdenza_complementare.pdf" target="_blank" rel="noopener noreferrer">COVIP · Deducibilità dei contributi</a></li>
-      <li><a href="https://www.covip.it/sites/default/files/tfr_istruzioni_per_l_uso.pdf" target="_blank" rel="noopener noreferrer">COVIP · TFR</a></li>
+      <li><a href="https://www.senato.it/service/PDF/PDFServer/BGT/1533374.pdf#page=78" target="_blank" rel="noopener noreferrer">Senato · Scaglioni IRPEF e soglie fiscali proposte per il 2027</a></li>
+      <li data-for="employee"><a href="https://gme.mercatoelettrico.org/portals/0/Documents/en-us/20261030_CCNL_Elettrico.pdf#page=143" target="_blank" rel="noopener noreferrer">CCNL Elettrico · Mensilità aggiuntive e previdenza, artt. 40 e 46</a></li>
+      <li data-for="employee"><a href="https://www.flaeicisl.org/contratti/ccnl-settore-elettrico-2025/tabelle-retributive" target="_blank" rel="noopener noreferrer">FLAEI · Tabelle del settore elettrico</a></li>
+      <li data-for="employee"><a href="https://www.laborfonds.it/images/pdf/documenti-del-fondo/nota-informativa/IT_NotaInformativa.pdf#page=57" target="_blank" rel="noopener noreferrer">Laborfonds · Aliquote del settore elettrico</a></li>
+      <li data-for="employee"><a href="https://www.covip.it/sites/default/files/i_vantaggi_fiscali_della_previdenza_complementare.pdf" target="_blank" rel="noopener noreferrer">COVIP · Deducibilità dei contributi</a></li>
+      <li data-for="employee"><a href="https://www.covip.it/sites/default/files/tfr_istruzioni_per_l_uso.pdf" target="_blank" rel="noopener noreferrer">COVIP · TFR</a></li>
       <li><a href="https://www1.finanze.gov.it/finanze2/dipartimentopolitichefiscali/fiscalitalocale/addregirpef/addregirpef.php?reg=18" target="_blank" rel="noopener noreferrer">MEF · Addizionale di Trento</a></li>
-      <li><a href="https://www.inarcassa.it/articoli/contributi-gli-iscritti" target="_blank" rel="noopener noreferrer">Inarcassa: contributi e deducibilità</a></li>
-      <li><a href="https://www.inarcassa.it/sites/default/files/legacy/documents/2024-01/RGP_2024.pdf" target="_blank" rel="noopener noreferrer">Inarcassa: Regolamento generale di previdenza</a></li>
-      <li><a href="https://www.ordineingegnerimodena.it/wp-content/uploads/2026/07/COMUNICATO-DEL-DELEGATO-INARCASSA-luglio-2026.pdf" target="_blank" rel="noopener noreferrer">Limite giovani 2026: comunicato del delegato Inarcassa</a></li>
-      <li><a href="https://temi.camera.it/leg19/temi/19_tl18_irpef" target="_blank" rel="noopener noreferrer">Camera dei deputati: IRPEF e detrazioni</a></li>
-      <li><a href="https://infoprecompilata.agenziaentrate.gov.it/portale/semplificata-mod-lavoro-dipendente-e-pensioni" target="_blank" rel="noopener noreferrer">Agenzia delle Entrate: redditi da lavoro dipendente</a></li>
-      <li><a href="https://www.consiglio.provincia.tn.it/doc/IDAP_1947486.pdf" target="_blank" rel="noopener noreferrer">Provincia di Trento: agevolazioni 2026</a></li>
-      <li><a href="https://aliquota.it/addizionale-irpef/riva-del-garda" target="_blank" rel="noopener noreferrer">Addizionale comunale di Riva: riferimento del foglio, da verificare</a></li>
-      <li><a href="https://www.inps.it/it/it/dettaglio-approfondimento.schede-informative.49951.montante-contributivo.html" target="_blank" rel="noopener noreferrer">INPS: montante contributivo e aliquota di computo</a></li>
-      <li><a href="https://www.inps.it/it/it/inps-comunica/notizie/dettaglio-news-page.news.2026.02.lavoratori-dipendenti-limite-minimo-di-retribuzione-giornaliera-2026.html" target="_blank" rel="noopener noreferrer">INPS: soglia contributiva aggiuntiva 2026</a></li>
-      <li><a href="https://www.agenziaentrate.gov.it/portale/regime-forfetario-le-regole-2020-/infogen-regime-forfetario-le-regole-2020-" target="_blank" rel="noopener noreferrer">Agenzia delle Entrate: regime forfettario</a></li>
-      <li><a href="https://def.finanze.it/DocTribFrontend/getAttoNormativoDetail.do?ACTION=getArticolo&amp;codiceOrdinamento=0000000000000130000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000&amp;id=%7B31D694E8-4398-4030-873B-FEAF5A6647F9%7D" target="_blank" rel="noopener noreferrer">MEF: detrazioni per reddito di lavoro autonomo</a></li>
-      <li><a href="https://flipbook.inarcassa.it/flipbook/Inarcassa%203-4_2025/files/basic-html/page40.html" target="_blank" rel="noopener noreferrer">Inarcassa: adeguamento 2026 dei massimali (1,2%, art. 34.2 RGP)</a></li>
+      <li data-for="freelance" hidden><a href="https://www.inarcassa.it/articoli/contributi-gli-iscritti" target="_blank" rel="noopener noreferrer">Inarcassa · contributi e deducibilità</a></li>
+      <li data-for="freelance" hidden><a href="https://www.inarcassa.it/sites/default/files/legacy/documents/2024-01/RGP_2024.pdf" target="_blank" rel="noopener noreferrer">Inarcassa · Regolamento generale di previdenza</a></li>
+      <li data-for="freelance" hidden><a href="https://www.ordineingegnerimodena.it/wp-content/uploads/2026/07/COMUNICATO-DEL-DELEGATO-INARCASSA-luglio-2026.pdf" target="_blank" rel="noopener noreferrer">Limite giovani 2026 · comunicato del delegato Inarcassa</a></li>
+      <li><a href="https://temi.camera.it/leg19/temi/19_tl18_irpef" target="_blank" rel="noopener noreferrer">Camera dei deputati · IRPEF e detrazioni</a></li>
+      <li data-for="employee"><a href="https://infoprecompilata.agenziaentrate.gov.it/portale/semplificata-mod-lavoro-dipendente-e-pensioni" target="_blank" rel="noopener noreferrer">Agenzia delle Entrate · redditi da lavoro dipendente</a></li>
+      <li><a href="https://www.consiglio.provincia.tn.it/doc/IDAP_1947486.pdf" target="_blank" rel="noopener noreferrer">Provincia di Trento · agevolazioni 2026</a></li>
+      <li><a href="https://aliquota.it/addizionale-irpef/riva-del-garda" target="_blank" rel="noopener noreferrer">Addizionale comunale di Riva · riferimento del foglio, da verificare</a></li>
+      <li data-for="employee"><a href="https://www.inps.it/it/it/dettaglio-approfondimento.schede-informative.49951.montante-contributivo.html" target="_blank" rel="noopener noreferrer">INPS · montante contributivo e aliquota di computo</a></li>
+      <li data-for="employee"><a href="https://www.inps.it/it/it/inps-comunica/notizie/dettaglio-news-page.news.2026.02.lavoratori-dipendenti-limite-minimo-di-retribuzione-giornaliera-2026.html" target="_blank" rel="noopener noreferrer">INPS · soglia contributiva aggiuntiva 2026</a></li>
+      <li data-for="freelance" hidden><a href="https://www.agenziaentrate.gov.it/portale/regime-forfetario-le-regole-2020-/infogen-regime-forfetario-le-regole-2020-" target="_blank" rel="noopener noreferrer">Agenzia delle Entrate · regime forfettario</a></li>
+      <li data-for="freelance" hidden><a href="https://def.finanze.it/DocTribFrontend/getAttoNormativoDetail.do?ACTION=getArticolo&amp;codiceOrdinamento=0000000000000130000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000&amp;id=%7B31D694E8-4398-4030-873B-FEAF5A6647F9%7D" target="_blank" rel="noopener noreferrer">MEF · detrazioni per reddito di lavoro autonomo</a></li>
+      <li data-for="freelance" hidden><a href="https://flipbook.inarcassa.it/flipbook/Inarcassa%203-4_2025/files/basic-html/page40.html" target="_blank" rel="noopener noreferrer">Inarcassa · adeguamento 2026 dei massimali (1,2%, art. 34.2 RGP)</a></li>
     </ul>
-    <h3>Dati nel browser</h3><p>L'applicazione calcola tutto nel browser. A ogni ricarica il lordo torna a 40.007,83 €. Le altre impostazioni sono salvate nel browser. Nessun servizio di analisi o tracciamento è integrato. "Ripristina" riporta i valori all'esempio iniziale e sostituisce le impostazioni salvate. Il file Excel originale e i dati personali che contiene non sono pubblicati nel repository.</p>
-  </div><div class="dialog-footer"><button id="done-method" class="button primary">Torna al confronto</button></div></dialog>
+    <h3>Dati nel browser</h3>
+    <p>Il lordo e il periodo restano invariati al cambio di scheda. Alla ricarica il lordo torna a 40.007,83 €. Le altre preferenze restano nel browser. "Ripristina" reimposta la scheda corrente, il periodo e il lordo. L'esportazione CSV comprende soltanto la scheda attiva.</p>
+  </div><div class="dialog-footer"><button id="done-method" class="button primary">Torna alla simulazione</button></div></dialog>
   <noscript>Abilita JavaScript per utilizzare il calcolatore RAL.</noscript>
 </body>
 </html>

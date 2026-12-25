@@ -17,7 +17,8 @@ export const DEFAULTS = Object.freeze({
   gross: 40007.83, period: 'startup', reduction: 'auto', ageGroup: 'under35', registration: 'first5',
   fiscalCosts: null,
   scenario: '2027', youngRelief: true, renewalRelief: false, extraInPayroll: true,
-  laborfonds: true, fundRate: 1.21, steadySteps: 2, policy: 5,
+  laborfonds: true, fundRate: 1.21, employerRate: PARAMETERS.employerRate * 100,
+  employerFixed: PARAMETERS.employerFixed, steadySteps: 2, policy: 5,
   employeeRate: 9.19, costs: 0, deductible: 0, months: 12,
   employeePensionRate: 33, integrativeCreditRate: 50, employeeCapped: true,
 });
@@ -51,8 +52,14 @@ export function validate(input) {
   if (!['2027','2028','steady'].includes(input.scenario)) errors.scenario = 'Seleziona un periodo.';
   for (const key of ['youngRelief','renewalRelief','extraInPayroll','laborfonds'])
     if (typeof input[key] !== 'boolean') errors[key] = 'Opzione non valida.';
-  if (!Number.isFinite(input.fundRate) || input.fundRate < 1.21 || input.fundRate > 10)
-    errors.fundRate = "Inserisci una percentuale tra 1,21 e 10.";
+  if (input.laborfonds) {
+    if (!Number.isFinite(input.fundRate) || input.fundRate < 1.21 || input.fundRate > 10)
+      errors.fundRate = "Inserisci una percentuale tra 1,21 e 10.";
+    if (!Number.isFinite(input.employerRate) || input.employerRate<0 || input.employerRate>100)
+      errors.employerRate = "Inserisci una percentuale tra 0 e 100.";
+    if (!Number.isFinite(input.employerFixed) || input.employerFixed<0)
+      errors.employerFixed = "Indica una quota fissa pari o superiore a zero.";
+  }
   if (!Number.isInteger(input.steadySteps) || input.steadySteps < 0 || input.steadySteps > 10)
     errors.steadySteps = 'Indica da 0 a 10 scatti.';
   if (!Number.isFinite(input.policy) || input.policy < 0)
@@ -86,11 +93,14 @@ function employeePay(input, scenario) {
   const active = input.laborfonds && gross>0;
   const steps = active ? (scenario==='2027'?0:scenario==='2028'?1:input.steadySteps) : 0;
   const fundEmployee = active ? roundMoney(12*roundMoney(gross/12*input.fundRate/100)) : 0;
-  const fundMatch = active ? roundMoney(12*roundMoney(gross/12*p.employerRate)) : 0;
-  const fundFixed = active ? 14*p.employerFixed : 0;
+  const fundMatch = active ? roundMoney(12*roundMoney(gross/12*input.employerRate/100)) : 0;
+  const fundFixed = active ? roundMoney(14*input.employerFixed) : 0;
   const fundSteps = roundMoney(steps*p.stepBss*14);
   const fundEmployer = roundMoney(fundMatch+fundFixed+fundSteps);
-  const fundTfr = active ? roundMoney(gross*p.tfrRate) : 0;
+  // Il TFR matura in entrambi gli scenari. Solo quello conferito rientra nella previdenza.
+  const tfrAnnual = roundMoney(gross*p.tfrRate);
+  const fundTfr = active ? tfrAnnual : 0;
+  const tfrOutside = active ? 0 : tfrAnnual;
   const fundAnnual = roundMoney(fundEmployee+fundEmployer+fundTfr);
   const pensionAnnual = roundMoney(inpsAnnual+fundAnnual);
   // Solo la quota personale riduce il netto. L'eccedenza non deducibile è imponibile.
@@ -100,7 +110,7 @@ function employeePay(input, scenario) {
   const fullIncome = Math.max(0,roundMoney(gross+policyAnnual-contributions+fundExcess));
   return {gross,monthlyGross,juneGross,policyAnnual,ivs,fis,extraContributions,contributions,
     pensionBase,pensionRate,inpsAnnual,steps,fundEmployee,fundMatch,fundFixed,fundSteps,fundEmployer,
-    fundTfr,fundAnnual,fundExcess,pensionAnnual,fullIncome};
+    tfrAnnual,tfrOutside,fundTfr,fundAnnual,fundExcess,pensionAnnual,fullIncome};
 }
 
 // DDL Bilancio 2027, art. 1 comma 29. L'estensione al 33% è prevista per il solo 2027.
@@ -242,6 +252,26 @@ export function calculateFreelance(input) {
     maternity: p.maternity, contributions, deducted, taxable, taxRate, taxes,
     bracket1, bracket2, bracket3, grossTax, workDeduction, netIrpef, provinceTax, municipalityTax, substituteTax,
     costs, net, monthly: net / input.months };
+}
+
+// Importo e periodo restano comuni quando si cambia scheda. I dati del profilo
+// inattivo non entrano nella validazione, nei risultati o nel file esportato.
+export const profileFields = Object.freeze({
+  employee: ['months','employeeRate','employeeCapped','employeePensionRate','policy','youngRelief',
+    'renewalRelief','extraInPayroll','laborfonds','fundRate','employerRate','employerFixed','steadySteps'],
+  freelance: ['ageGroup','period','costs','reduction','registration','fiscalCosts','integrativeCreditRate','deductible'],
+});
+
+export function calculateProfile(profile,values) {
+  const keys=['gross','scenario',...profileFields[profile]];
+  const input={...DEFAULTS};
+  for(const key of keys)if(Object.hasOwn(values,key))input[key]=values[key];
+  const errors=validate(input);
+  if(Object.keys(errors).length)return {valid:false,errors};
+  const result=profile==='employee' ? calculateEmployee(input) : calculateFreelance(input);
+  if (![result.net,result.pensionAnnual,result.invoiceWithVat??result.tfrAnnual].every(Number.isFinite))
+    return {valid:false,errors:{gross:'Importo troppo elevato. Verifica il valore inserito.'}};
+  return {valid:true,result};
 }
 
 export function calculate(input) {

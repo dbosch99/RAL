@@ -1,6 +1,4 @@
-import { DEFAULTS, PARAMETERS, calculate, monthlyPayroll, calculateEmployee, calculateFreelance } from './calculator.js?v=confronto-2';
-
-import { chartData } from './chart.js?v=confronto-2';
+import { DEFAULTS, PARAMETERS, calculateProfile, monthlyPayroll, profileFields, validate } from './calculator.js?v=schede-1';
 
 const $ = id => document.getElementById(id);
 const euros = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: 'always', minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -8,9 +6,14 @@ const numbers = new Intl.NumberFormat('it-IT', { useGrouping: 'always', maximumF
 const percent = new Intl.NumberFormat('it-IT', { style: 'percent', maximumFractionDigits: 2 });
 const money = n => Number.isFinite(n) ? euros.format(Math.abs(n) < .000001 ? 0 : n) : '—';
 const storageKey = 'ral-simulation-v1';
-let lastResult, lastInput;
+const form=$('calculator');
+const tabs=[...document.querySelectorAll('[data-tab]')];
+const employeeTab=()=>profile==='employee';
+let profile='employee', lastSimulation;
+const preferences={...DEFAULTS};
+const compact=window.matchMedia('(max-width: 760px)');
 
-// I campi monetari usano la notazione italiana: punto migliaia, virgola decimale.
+// I campi monetari usano la notazione italiana con punto migliaia, virgola decimale.
 export function parseItalian(value, optional = false) {
   const raw = value.trim();
   if (!raw) return optional ? null : NaN;
@@ -18,49 +21,122 @@ export function parseItalian(value, optional = false) {
   return Number(raw.replaceAll('.', '').replace(',', '.'));
 }
 
-const numericKeys = ['gross','employeeRate','costs','deductible','employeePensionRate','integrativeCreditRate','fiscalCosts','fundRate','policy'];
+const numericKeys = ['gross','employeeRate','costs','deductible','employeePensionRate','integrativeCreditRate','fiscalCosts','employerRate','employerFixed','policy'];
 const checkKeys = ['employeeCapped','youngRelief','renewalRelief','extraInPayroll','laborfonds'];
-const choices = ['period','reduction','months','ageGroup','registration','steadySteps'];
+const choices = ['period','reduction','months','ageGroup','registration','steadySteps','fundRate'];
+const numericChoices = ['months','steadySteps','fundRate'];
 const periodNames = {'2027':'2027','2028':'2028',steady:'A regime'};
 const monthNames = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 for(let i=0;i<=10;i++) $('steadySteps').add(new Option(String(i),String(i)));
 
 function readInput() {
-  const input={scenario:$('calculator').elements.scenario.value};
-  for(const key of numericKeys) input[key]=parseItalian($(key).value,key==='deductible'||key==='fiscalCosts');
-  for(const key of choices) input[key]=key==='months'||key==='steadySteps'?Number($(key).value):$(key).value;
-  for(const key of checkKeys) input[key]=$(key).checked;
-  return input;
+  const values={scenario:form.elements.scenario.value};
+  for(const key of ['gross',...profileFields[profile]]) {
+    const field=$(key);
+    if(field.disabled)values[key]=DEFAULTS[key];
+    else if(checkKeys.includes(key))values[key]=field.checked;
+    else if(numericChoices.includes(key))values[key]=Number(field.value);
+    else if(choices.includes(key))values[key]=field.value;
+    else values[key]=parseItalian(field.value,key==='deductible'||key==='fiscalCosts');
+  }
+  return values;
 }
 
-function setInputs(input) {
-  for (const key of numericKeys) $(key).value = input[key] === null ? '' : numbers.format(input[key]);
-  for (const key of choices) $(key).value = String(input[key]);
-  for (const key of checkKeys) $(key).checked = input[key];
-  $('calculator').elements.scenario.value=input.scenario;
-  syncGrossRange(input);
+function setInputs(values,keys) {
+  for(const key of keys) {
+    const value=values[key],field=$(key);
+    if(checkKeys.includes(key))field.checked=value;
+    else if(numericKeys.includes(key))field.value=value===null?'':numbers.format(value);
+    else {
+      // Mantiene eventuali percentuali personalizzate salvate nella versione precedente.
+      if(key==='fundRate' && ![...field.options].some(o=>Number(o.value)===value))
+        field.add(new Option(numbers.format(value)+'%',String(value)));
+      field.value=String(value);
+    }
+  }
+  form.elements.scenario.value=values.scenario;
 }
 
-function showScenario(input) {
-  const steady=input.scenario==='steady';
-  const hasCosts=input.gross>PARAMETERS.vatLimit;
-  const ordinary=input.gross>PARAMETERS.forfaitLimit;
-  $('costs-field').hidden=$('costs').disabled=$('costs-result').hidden=!hasCosts;
+function restorePreferences() {
+  try {
+    const saved=JSON.parse(localStorage.getItem(storageKey));
+    if(!saved)return;
+    if(saved.youngEligible===false && !saved.ageGroup)saved.ageGroup='35plus';
+    if(saved.period==='ordinary' && saved.reduction!=='reduced' && !saved.registration)saved.registration='later';
+    // Valida anche le opzioni nascoste prima di ripristinarle, senza riprendere il lordo.
+    const errors=validate({...saved,gross:110000,laborfonds:true});
+    for(const key of Object.keys(DEFAULTS)){
+      if(key==='gross'||!Object.hasOwn(saved,key)||errors[key])continue;
+      if(key==='laborfonds' && typeof saved[key]!=='boolean')continue;
+      preferences[key]=saved[key];
+    }
+  } catch { /* In assenza di preferenze valide restano i valori iniziali. */ }
+}
+
+function persist(values) {
+  for(const key of ['scenario',...profileFields[profile]]){
+    if(key==='scenario'||!$(key).disabled)preferences[key]=values[key];
+  }
+  try {
+    const {gross,...settings}=preferences;
+    localStorage.setItem(storageKey,JSON.stringify(settings));
+  } catch { $('save-status').textContent='Salvataggio locale non disponibile. I calcoli restano utilizzabili.'; }
+}
+
+function syncControls() {
+  const employee=employeeTab(),scenario=form.elements.scenario.value;
+  const gross=parseItalian($('gross').value);
+  const fund=employee && $('laborfonds').checked;
+  $('special-year').hidden=scenario==='steady';
+  $('fund-options').hidden=!fund;
+  for(const key of ['fundRate','employerRate','employerFixed','steadySteps'])$(key).disabled=!fund;
+  $('steps-field').hidden=scenario!=='steady';
+  $('current-steps').hidden=scenario==='steady';
+  $('current-steps').textContent=scenario==='2028'?'Uno scatto BSS di 20,23 € per 14 mensilità.':'Primo scatto BSS previsto da gennaio 2028.';
+  $('tfr-status').textContent=fund?'100% del TFR a Laborfonds':'TFR accantonato fuori dal fondo';
+  const costs=!employee && gross>PARAMETERS.vatLimit;
+  const ordinary=!employee && gross>PARAMETERS.forfaitLimit;
+  $('costs-field').hidden=$('costs').disabled=!costs;
   $('fiscal-costs-field').hidden=$('fiscalCosts').disabled=!ordinary;
   $('period').disabled=ordinary;
-  $('special-year').hidden=steady;
-  $('fund-options').hidden=!input.laborfonds;
-  $('steps-field').hidden=!steady;
-  $('scenario-description').textContent=({
-    '2027':input.youngRelief?'Ipotesi under 30 sul reddito 2027. Nessun saldo provinciale dal 2026.':'IRPEF senza riduzione under 30. Nessun saldo provinciale dal 2026.',
-    '2028':'IRPEF ordinaria. Il saldo provinciale dipende dalle opzioni scelte per il 2027.',
-    steady:'IRPEF ordinaria e saldo su un anno precedente senza agevolazioni temporanee.'
-  })[input.scenario];
-  const period=periodNames[input.scenario];
-  $('period-heading').textContent='REDDITI / CONFRONTO · '+period.toUpperCase();
-  $('employee-tag').textContent= input.scenario==='2027' && input.youngRelief ? '2027 · Under 30' : 'IRPEF · '+period;
-  $('location-year').textContent='Simulazione · '+period;
-  $('payroll-period').textContent='DIPENDENTE / '+period.toUpperCase();
+  $('period').closest('.field').hidden=ordinary;
+
+  $('period-heading').textContent=periodNames[scenario];
+  $('scenario-description').textContent=employee?({
+    '2027':$('youngRelief').checked?'Ipotesi under 30 attiva. Nessun saldo provinciale dal 2026.':'Nessun saldo provinciale dal 2026.',
+    '2028':'Il saldo provinciale dipende dalle opzioni scelte per il 2027.',
+    steady:'Saldo su un anno precedente senza agevolazioni temporanee.'
+  })[scenario]:ordinary?
+    'IRPEF ordinaria. Il secondo scaglione termina a '+(scenario==='2027'?'55.000':'50.000')+' €.':
+    'Nel forfettario il periodo non cambia l\'imposta sostitutiva.';
+}
+
+function selectProfile(next) {
+  profile=next;
+  const employee=employeeTab();
+  document.body.dataset.profile=profile;
+  for(const tab of tabs) {
+    const active=tab.dataset.tab===profile;
+    tab.setAttribute('aria-selected',String(active));
+    tab.tabIndex=active?0:-1;
+    if(active)$('workspace').setAttribute('aria-labelledby',tab.id);
+  }
+  for(const node of document.querySelectorAll('[data-for]')) {
+    node.hidden=node.dataset.for!==profile;
+    if(node.tagName==='FIELDSET')node.disabled=node.hidden;
+  }
+  document.title=employee?'RAL · STIPENDIO':'RAL · PARTITA IVA';
+  $('page-title').textContent=employee?'STIPENDIO':'PARTITA IVA';
+  $('subtitle').textContent=employee?'CCNL Elettrico · Livello BSS · 14 mensilità':'Libera professione · Inarcassa';
+  $('gross-label').textContent=employee?'RAL':'Compensi annui';
+  $('gross-help').textContent=employee?'Retribuzione annua lorda':'Prima del 4% integrativo e dell\'eventuale IVA';
+  $('gross-range').setAttribute('aria-label',employee?'Regola la RAL':'Regola i compensi annui');
+  $('settings-title').textContent=employee?'Parametri del dipendente':'Parametri della partita IVA';
+  $('model-note').textContent=(employee?
+    'Stime senza premi o altri redditi.':'Anno intero di iscrizione a Inarcassa con parametri contributivi 2026.')+
+    ' Le misure fiscali del 2027 si basano sul disegno di legge al 25 dicembre 2026.';
+  document.querySelector('.calculation-panel').open=false;
+  update();
 }
 
 function renderComposition(id, values) {
@@ -68,6 +144,7 @@ function renderComposition(id, values) {
   const total = values.reduce((sum, [,value]) => sum + Math.max(0, value), 0);
   if (!total) return;
   for (const [key, value] of values) {
+    if(value<=0)continue;
     const part = document.createElement('span');
     part.className = key; part.style.width = `${Math.max(0, value) / total * 100}%`;
     container.append(part);
@@ -83,83 +160,16 @@ function detailRows(target, rows) {
   }
 }
 
-function tableRows(targetId, rows) {
-  const target = $(targetId); target.replaceChildren();
-  for (const { label, employee, freelance, className = '' } of rows) {
-    const row = document.createElement('tr'); row.className = className;
-    const heading = document.createElement('th'); heading.scope = 'row'; heading.textContent = label;
-    row.append(heading);
-    for (const value of [employee, freelance]) {
-      const cell = document.createElement('td');
-      cell.textContent = typeof value === 'number' ? money(value) : value;
-      row.append(cell);
-    }
-    target.append(row);
-  }
-}
-
-function drawChart(input,result) {
-  const {limit,maxY,points,ticks,tablePoints}=chartData(input);
-  const chart=$('chart');
-  $('chart-subtitle').textContent=limit ? `Lordo e netto da 0 a ${money(limit)}` : 'Inserisci un lordo positivo per tracciare il confronto.';
-  chart.hidden=!limit;
-  tableRows('chart-table-body',tablePoints.map(gross=>({label:money(gross),employee:calculateEmployee({...input,gross}).net,
-    freelance:calculateFreelance({...input,gross}).net,className:gross===input.gross?'total':''})));
-  if(!limit){chart.replaceChildren();return;}
-  const W=Math.min(900,Math.max(392,chart.clientWidth)),H=320,T=25,B=56;
-  const fullValue=n=>numbers.format(n);
-  const label=n=>n>=1e7?n.toExponential(2).replace('.',','):fullValue(n);
-  const lastWidth=label(limit).length*6.2;
-  const L=Math.max(59,34+lastWidth),R=14+lastWidth/2;
-  const x=n=>L+(n/limit)*(W-L-R),y=n=>T+(1-n/maxY)*(H-T-B);
-  let markup=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="plot-title plot-desc"><title id="plot-title">Netto annuo in funzione del lordo annuo</title><desc id="plot-desc">Entrambi gli assi vanno da zero a ${fullValue(limit)} euro.</desc><defs><clipPath id="plot-clip"><rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}"/></clipPath></defs>`;
-  for(const value of ticks){
-    markup+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${y(value)}" y2="${y(value)}"/><text class="grid-label" text-anchor="end" x="${L-9}" y="${y(value)+3}">${label(value)}</text>`;
-  }
-  markup+=`<line class="axis" x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}"/>`;
-  // Sui display stretti si dà precedenza al limite esatto.
-  let edge=Infinity;
-  for(const value of [...ticks].reverse()){
-    const width=label(value).length*6.2;
-    if(value && x(value)+width/2+8>edge)continue;
-    markup+=`<text class="grid-label" text-anchor="middle" x="${x(value)}" y="${H-B+20}">${label(value)}</text>`;
-    edge=x(value)-width/2;
-  }
-  markup+=`<text class="axis-title" text-anchor="middle" x="${(L+W-R)/2}" y="${H-9}">Lordo annuo (€)</text><text class="axis-title" text-anchor="middle" transform="translate(15 ${(T+H-B)/2}) rotate(-90)">Netto annuo (€)</text>`;
-  markup+='<g clip-path="url(#plot-clip)">';
-  const path=(key,group)=>{
-    let drawing='',started=false;
-    for(const point of group){
-      if(!Number.isFinite(point[key])){started=false;continue;}
-      drawing+=`${started?'L':'M'}${x(point.gross).toFixed(2)},${y(point[key]).toFixed(2)} `;started=true;
-    }
-    return drawing?`<path class="${key}-line" d="${drawing}"/>`:'';
-  };
-  markup+=path('employee',points);
-  // Nessuna interpolazione tra fasce con costi o regimi diversi.
-  markup+=path('freelance',points.filter(p=>p.gross<=PARAMETERS.vatLimit));
-  markup+=path('freelance',points.filter(p=>p.gross>PARAMETERS.vatLimit && p.regime==='forfait'));
-  markup+=path('freelance',points.filter(p=>p.regime==='ordinary'));
-  markup+='</g>';
-  if(PARAMETERS.forfaitLimit<limit){
-    const boundary=x(PARAMETERS.forfaitLimit);
-    markup+=`<line class="regime-boundary" x1="${boundary}" x2="${boundary}" y1="${T}" y2="${H-B}"/><text class="regime-label" text-anchor="middle" x="${Math.max(L+50,Math.min(W-R-50,boundary))}" y="${T-10}">Oltre 100.000 € · IRPEF</text>`;
-  }
-  for(const [key,color] of [['employee','#597da3'],['freelance','#21765b']]){
-    const value=result[key].net;
-    if(Number.isFinite(value)&&value>=0&&value<=maxY)markup+=`<circle cx="${x(limit)}" cy="${y(value)}" r="4" fill="${color}" stroke="#fff" stroke-width="2"/>`;
-  }
-  chart.innerHTML=markup+'</svg>';
-}
-
-function calculation(id,groups) {
-  const box=$(id);
+function renderCalculation(groups) {
+  const box=$('calculation');
   box.replaceChildren();
   for(const [heading,rows] of groups){
-    const h=document.createElement('h4'),list=document.createElement('dl');
+    const group=document.createElement('section');
+    const h=document.createElement('h3'),list=document.createElement('dl');
     h.textContent=heading;
     detailRows(list,rows);
-    box.append(h,list);
+    group.append(h,list);
+    box.append(group);
   }
 }
 
@@ -173,14 +183,20 @@ function taxRows(tax){
   ];
 }
 
-function renderCalculation(input,e,f){
-  const ordinary=f.regime==='ordinary';
-  calculation('employee-detail',[
+function employeeGroups(input,e){
+  return [
     ['Retribuzione e trattenute',[
       ['RAL',e.gross],['Lordo mensile e tredicesima',e.monthlyGross],['Quattordicesima lorda',e.juneGross],
       ['Polizze figurative imponibili',e.policyAnnual],['INPS a tuo carico',e.ivs],['Contributo aggiuntivo 1%',e.extraContributions],
-      ['Fondo di integrazione salariale',e.fis],['Laborfonds a tuo carico',e.fundEmployee],
+      ['Fondo di integrazione salariale',e.fis],...(input.laborfonds?[['Laborfonds a tuo carico',e.fundEmployee]]:[]),
       ['Totale contributi a tuo carico',e.contributions],
+    ]],
+    ['Previdenza',[
+      ['Imponibile pensionabile',e.pensionBase],['Aliquota pensionistica complessiva',percent.format(e.pensionRate)],
+      ['INPS complessivo',e.inpsAnnual],
+      ...(input.laborfonds?[['Laborfonds personale',e.fundEmployee],['Laborfonds azienda con scatti',e.fundEmployer],
+        ['TFR conferito',e.fundTfr],['Totale Laborfonds',e.fundAnnual]]:[['TFR accantonato a parte',e.tfrOutside]]),
+      ['Totale previdenza',e.pensionAnnual],
     ]],
     ['Reddito e imposte',[
       ...(e.fundExcess?[['Eccedenza fondo non deducibile',e.fundExcess]]:[]),
@@ -197,22 +213,22 @@ function renderCalculation(input,e,f){
       ['Somma esente fino a 20.000 €',e.exemptBenefit],['Trattamento integrativo',e.integrativeBenefit],
       [`Media su ${input.months} mensilità`,e.monthly],['Netto annuo',e.net],
     ]],
-    ['Previdenza',[
-      ['Imponibile pensionabile',e.pensionBase],['Aliquota pensionistica complessiva',percent.format(e.pensionRate)],
-      ['INPS complessivo',e.inpsAnnual],
-      ...(input.laborfonds?[['Laborfonds personale',e.fundEmployee],['Laborfonds azienda con scatti',e.fundEmployer],
-        ['TFR conferito',e.fundTfr],['Totale Laborfonds',e.fundAnnual]]:[]),
-      ['Totale previdenza',e.pensionAnnual],
-    ]],
-  ]);
-  calculation('freelance-detail',[
-    ['Fatturazione',[
-      ['Compensi professionali',f.gross],['Integrativo in fattura al 4%',f.integrative],
-      ...(f.vatApplies?[['IVA al 22% esclusa dal netto',f.vat]]:[]),
-      ['Totale fatture',f.invoiceWithVat],
-    ]],
+  ];
+}
+
+function invoiceRows(f) {
+  return [
+    ['Compensi',f.gross],['Integrativo al 4%',f.integrative],
+    ...(f.vatApplies?[['IVA al 22%',f.vat]]:[]),
+    ['Totale in fattura',f.invoiceWithVat],
+  ];
+}
+
+function freelanceGroups(f) {
+  const ordinary=f.regime==='ordinary';
+  return [
     ['Contributi Inarcassa',[
-      ['Regime contributivo',f.reduced?'Ridotto':'Intero'],['Aliquota soggettivo',percent.format(f.pensionRate)],
+      ['Regime contributivo',f.reduced?'Ridotto':'Intero'],['Aliquota del soggettivo',percent.format(f.pensionRate)],
       ['Imponibile soggettivo con massimale',f.pensionBase],['Minimo soggettivo',f.pensionMinimum],['Soggettivo dovuto',f.pension],
       ['Minimo integrativo',f.integrativeMinimum],['Integrativo da riversare',f.integrativeDue],
       ['Integrativo rimasto a tuo carico',f.integrativeOwn],['Maternità e paternità, quota provvisoria',f.maternity],
@@ -229,12 +245,12 @@ function renderCalculation(input,e,f){
     ]],
     ['Netto disponibile',[
       ...(f.vatApplies?[['Costi professionali effettivi',f.costs]]:[]),
-      [`Media su ${input.months} mensilità`,f.monthly],['Netto annuo',f.net],
+      ['Media mensile su 12 mesi',f.monthly],['Netto annuo',f.net],
     ]],
     ['Previdenza',[
       ['Quota integrativa accreditata',f.integrativeCredited],['Totale Inarcassa',f.pensionAnnual],
     ]],
-  ]);
+  ];
 }
 
 function renderPayroll(input,e) {
@@ -283,158 +299,195 @@ function renderPayroll(input,e) {
   $('payroll-note').textContent='Importi in euro arrotondati nel grafico. '+balance+' Gli accrediti possono variare con il conguaglio.';
 }
 
-function render(input,result) {
-  const e=result.employee,f=result.freelance,ordinary=f.regime==='ordinary';
-  for(const [key,value] of Object.entries({
-    'pension-inps':e.inpsAnnual,'pension-fund':e.fundAnnual,'pension-inarcassa':f.pensionAnnual,
-    'employee-net':e.net,'employee-monthly':e.monthly,'employee-contributions':e.contributions,
-    'employee-taxes':e.taxes,'employee-benefits':e.benefits,'employee-pension':e.pensionAnnual,
-    'freelance-net':f.net,'freelance-monthly':f.monthly,'freelance-contributions':f.contributions,
-    'freelance-taxes':f.taxes,'freelance-costs':f.costs,'freelance-pension':f.pensionAnnual,
-  }))$(key).textContent=money(value);
-  $('fund-detail').hidden=!input.laborfonds;
+function renderEmployee(input,e,warnings) {
+  $('tax-tag').textContent=input.scenario==='2027' && input.youngRelief?'Under 30':'IRPEF';
+  $('pension-caption').textContent=input.laborfonds?'Versamenti annui stimati, TFR incluso':'Versamenti annui stimati, TFR escluso';
+  $('pension-inps').textContent=money(e.inpsAnnual);
+  $('pension-fund').textContent=money(e.fundAnnual);
+  $('fund-result').hidden=$('fund-detail').hidden=!input.laborfonds;
+  $('tfr-label').textContent=input.laborfonds?'di cui TFR':'TFR accantonato a parte';
+  $('tfr-row').classList.toggle('subitem',input.laborfonds);
+  $('tfr-value').textContent=money(e.tfrAnnual);
   detailRows($('fund-breakdown'),[
     ['A tuo carico',e.fundEmployee],['Quota aziendale percentuale',e.fundMatch],
     ['Quota fissa aziendale',e.fundFixed],['Scatti BSS ('+e.steps+')',e.fundSteps],['TFR conferito',e.fundTfr],
   ]);
-  detailRows($('inarcassa-breakdown'),[['Soggettivo',f.pension],['Integrativo accreditato',f.integrativeCredited]]);
   renderPayroll(input,e);
-  $('employee-net').classList.toggle('negative',e.net<0);
-  $('freelance-net').classList.toggle('negative',f.net<0);
-  $('period-help').textContent=ordinary
-    ? "Oltre 100.000 € il modello usa l'IRPEF ordinaria."
-    : f.vatApplies ? "Tra 85.000 e 100.000 € il modello prevede IVA in fattura e imposta sostitutiva sul reddito."
-      : "Il 5% richiede i requisiti di nuova attività.";
-  $('tax-tag').textContent=ordinary?'Ordinario · IRPEF':`Forfettario ${percent.format(f.taxRate)}${f.vatApplies?' + IVA':''}`;
-  $('freelance-tax-label').textContent=ordinary?'IRPEF e addizionali':'Imposta sostitutiva';
-  document.querySelectorAll('.monthly-description').forEach(node=>node.textContent=`/ mese su ${input.months} mensilità`);
-  renderComposition('employee-composition',[['net',e.net],['contributions',e.contributions],['taxes',e.taxes]]);
-  renderComposition('freelance-composition',[['net',f.net],['contributions',f.contributions],['taxes',f.taxes],['costs',f.costs]]);
-  renderCalculation(input,e,f);
-  const warnings=[];
-  if(f.net<0)warnings.push('Il netto della partita IVA è negativo: contributi minimi, imposte e costi superano i compensi. Il valore resta indicato anche se il grafico parte da zero.');
-  if(input.reduction==='reduced'&&!f.reduced)warnings.push('Riduzione Inarcassa non applicata: servono meno di 35 anni, primi cinque anni solari di iscrizione e reddito professionale entro 49.907 €.');
-  if(f.youngEligible&&input.reduction!=='full'&&!f.reduced)warnings.push('Inarcassa intera: il reddito professionale supera il limite di 49.907 € per la riduzione giovani.');
-  if(input.deductible!==null&&input.deductible>Math.max(0,f.income))warnings.push('I contributi dedotti superano il reddito professionale: l\'imponibile fiscale è azzerato. Verifica i versamenti inseriti.');
-  if(input.employeeCapped&&input.gross>PARAMETERS.employeeCeiling)warnings.push('Massimale INPS applicato: base IVS e pensionabile limitata a 122.295 €. Il FIS è calcolato a parte.');
-  $('warnings').replaceChildren(...warnings.map(message=>{const node=document.createElement('p');node.className='notice';node.textContent=message;return node;}));
-  drawChart(input,result);
+  if(input.employeeCapped && input.gross>PARAMETERS.employeeCeiling)
+    warnings.push('Il massimale INPS limita la base IVS e pensionabile a 122.295 €. Il FIS è calcolato a parte.');
+  return employeeGroups(input,e);
 }
 
-function syncGrossRange(input) {
-  const range=$('gross-range');
-  range.max='200000';
-  range.value=String(input.gross);
-  $('range-maximum').textContent=money(Number(range.max));
+function renderFreelance(input,f,warnings) {
+  const ordinary=f.regime==='ordinary';
+  $('period-help').textContent=f.vatApplies?
+    "Oltre 85.000 € e fino a 100.000 € si simulano IVA in fattura e imposta sostitutiva sul reddito.":
+    "Il 5% richiede i requisiti di nuova attività.";
+  $('tax-tag').textContent=ordinary?'Ordinario · IRPEF':`Forfettario ${percent.format(f.taxRate)}${f.vatApplies?' + IVA':''}`;
+  $('pension-caption').textContent='Versamenti annui accreditati a Inarcassa';
+  detailRows($('inarcassa-breakdown'),[
+    ['Contributo soggettivo',f.pension],['Integrativo accreditato',f.integrativeCredited],
+  ]);
+  $('pension-note').textContent=(f.reduced?'Contribuzione ridotta':'Contribuzione intera')+
+    ' · '+percent.format(f.pensionRate)+' di contributo soggettivo';
+  detailRows($('invoice-amounts'),invoiceRows(f));
+  $('invoice-note').textContent=f.vatApplies?
+    "Il totale include il 4% integrativo e l'IVA. Entrambi sono esclusi dal netto.":
+    "Il 4% integrativo viene addebitato al cliente e versato a Inarcassa.";
+  if(f.net<0)warnings.push(input.gross===0?
+    'Anche con compensi pari a zero il modello include i contributi minimi Inarcassa e la quota maternità e paternità.':
+    'Contributi, imposte e costi superano i compensi. Trovi le singole voci nel calcolo completo.');
+  if(input.reduction==='reduced'&&!f.reduced)
+    warnings.push('La riduzione Inarcassa richiede meno di 35 anni, i primi cinque anni di iscrizione e un reddito professionale entro 49.907 €.');
+  else if(f.youngEligible&&input.reduction!=='full'&&!f.reduced)
+    warnings.push('La contribuzione Inarcassa è intera perché il reddito professionale supera 49.907 €.');
+  if(input.deductible!==null&&input.deductible>Math.max(0,f.income))
+    warnings.push("I contributi dedotti superano il reddito professionale. L'imponibile fiscale è azzerato.");
+  return freelanceGroups(f);
+}
+
+function render(input,result) {
+  const employee=employeeTab();
+  const warnings=[];
+  const groups=employee?renderEmployee(input,result,warnings):renderFreelance(input,result,warnings);
+  const benefits=result.benefits||0;
+  $('net').textContent=money(result.net);
+  $('net').classList.toggle('negative',result.net<0);
+  $('monthly').textContent=money(result.monthly);
+  $('monthly-description').textContent=employee?'di media su '+input.months+' mensilità':'di media su 12 mesi';
+  $('pension').textContent=money(result.pensionAnnual);
+  $('total-label').textContent=employee?'Lordo annuo':'Compensi annui';
+  $('total-gross').textContent=money(result.gross);
+  $('contributions').textContent=money(-result.contributions);
+  $('taxes').textContent=money(-result.taxes);
+  $('tax-label').textContent=employee?'Imposte nette':result.regime==='ordinary'?'IRPEF e addizionali':'Imposta sostitutiva';
+  $('benefits-result').hidden=!employee||!benefits;
+  $('benefits').textContent='+'+money(benefits);
+  $('costs-result').hidden=employee||!result.vatApplies;
+  $('freelance-costs').textContent=money(-result.costs);
+  renderComposition('composition',[['net',result.net],['contributions',result.contributions],
+    ['taxes',result.taxes],['costs',result.costs]]);
+  renderCalculation(groups);
+  $('warnings').replaceChildren(...warnings.map(message=>{
+    const node=document.createElement('p');
+    node.className='notice';
+    node.textContent=message;
+    return node;
+  }));
+  lastSimulation={profile,input,result,groups};
 }
 
 function update() {
-  const input = readInput();
-  showScenario(input);
-  if(!input.laborfonds && !(input.fundRate>=1.21 && input.fundRate<=10)){
-    input.fundRate=DEFAULTS.fundRate;
-    $('fundRate').value=numbers.format(input.fundRate);
-  }
-  const result = calculate(input);
-  for (const key of numericKeys) {
-    const message = result.valid ? undefined : result.errors[key];
-    $(key).setAttribute('aria-invalid',String(Boolean(message)));
-    $(`error-${key}`).hidden = !message;
-    $(`error-${key}`).textContent = message || '';
-  }
-  $('invalid-notice').hidden = result.valid;
-  $('results').hidden = !result.valid;
-  $('export').disabled = !result.valid;
-  if (!result.valid) { lastResult = null; return; }
-  syncGrossRange(input);
-  lastInput = input; lastResult = result;
-  render(input,result);
-  try {
-    const {gross,...preferences}=input;
-    // Evita di memorizzare errori di digitazione nei campi nascosti.
-    for(const key of ['costs','fiscalCosts']){
-      if($(key).disabled && !(Number.isFinite(preferences[key]) && preferences[key]>=0))preferences[key]=DEFAULTS[key];
+  syncControls();
+  const values=readInput();
+  const {valid,errors={},result}=calculateProfile(profile,values);
+  for (const key of [...numericKeys,'fundRate']) {
+    const message=errors[key],field=$(key);
+    field.setAttribute('aria-invalid',String(Boolean(message)));
+    $('error-'+key).hidden=!message;
+    $('error-'+key).textContent=message||'';
+    if(message) {
+      for(let node=field.parentElement;node!==form;node=node.parentElement)
+        if(node.tagName==='DETAILS')node.open=true;
     }
-    localStorage.setItem(storageKey,JSON.stringify(preferences));
   }
-  catch { $('save-status').textContent = 'Salvataggio locale non disponibile. I calcoli restano utilizzabili.'; }
+  $('invalid-notice').hidden=valid;
+  $('results').hidden=!valid;
+  $('export').disabled=!valid;
+  if(!valid){lastSimulation=null;return;}
+  $('gross-range').value=String(values.gross);
+  render(values,result);
+  persist(values);
 }
 
 function exportSummary() {
-  if(!lastResult)return;
-  const i=lastInput,e=lastResult.employee,f=lastResult.freelance,ordinary=f.regime==='ordinary';
-  const numeric=n=>Number.isFinite(n)?n.toFixed(2).replace('.',','):'';
+  if(!lastSimulation)return;
+  const {input:i,result:r,groups,profile}=lastSimulation;
+  const employee=profile==='employee', period=periodNames[i.scenario];
   const rows=[
-    ['RAL - confronto annuo','Dipendente · '+periodNames[i.scenario],'Partita IVA Inarcassa · '+periodNames[i.scenario]],
-    ['Regime fiscale','IRPEF',ordinary?'Ordinario IRPEF':`Forfettario ${percent.format(f.taxRate)}`],
-    ['RAL / compensi prima del 4%',numeric(e.gross),numeric(i.gross)],
-    ['Integrativo in fattura','0,00',numeric(f.integrative)],['IVA in fattura, esclusa dal netto','0,00',numeric(f.vat)],
-    ['Contributi a tuo carico',numeric(e.contributions),numeric(f.contributions)],['Imposte nette',numeric(e.taxes),numeric(f.taxes)],
-    ['Benefici fiscali aggiunti',numeric(e.benefits),'0,00'],['Costi effettivi','0,00',numeric(f.costs)],
-    ['Costi fiscalmente dedotti','0,00',numeric(f.fiscalCosts)],['Netto annuo',numeric(e.net),numeric(f.net)],
-    [`Media su ${i.months} mensilità`,numeric(e.monthly),numeric(f.monthly)],
-    ['Versamenti previdenziali totali',numeric(e.pensionAnnual),numeric(f.pensionAnnual)],
-    ['INPS / Inarcassa',numeric(e.inpsAnnual),numeric(f.pensionAnnual)],
-    ['Laborfonds',numeric(e.fundAnnual)],['Quota personale',numeric(e.fundEmployee)],
-    ['Azienda senza scatti',numeric(e.fundMatch+e.fundFixed)],['Scatti BSS',numeric(e.fundSteps)],['TFR al fondo',numeric(e.fundTfr)],
-    ['IVS con contributo aggiuntivo',numeric(e.ivs+e.extraContributions)],['FIS',numeric(e.fis)],
-    ['Quota esente under 30',numeric(e.exemptIncome)],['Imponibile IRPEF',numeric(e.taxable)],
-    ['IRPEF netta',numeric(e.netIrpef)],['Imposta sui rinnovi',numeric(e.renewalTax)],['Saldo provinciale trattenuto',numeric(e.provinceTax)],
-    [],['DIPENDENTE','Stipendio netto','Extra netto','Totale netto','Addizionale già inclusa'],
-    ...monthlyPayroll(i,e).map(r=>[monthNames[r.month-1],numeric(r.ordinary),numeric(r.extra),numeric(r.net),numeric(-r.local)]),
-    [],['IPOTESI'],['Domicilio fiscale','Riva del Garda - Trentino'],['Periodo simulato',periodNames[i.scenario]],
-    ['Ipotesi under 30 nel 2027',i.youngRelief?'Sì':'No'],['Ipotesi rinnovi al 5% nel 2027',i.renewalRelief?'Sì':'No'],
-    ['Ulteriore detrazione in busta',i.extraInPayroll?'Sì':'No'],['Adesione Laborfonds',i.laborfonds?'Sì':'No'],
-    ['Polizza per mensilità',numeric(i.policy)],['Scatti al fondo',e.steps],['Anno parametri contributivi Inarcassa','2026'],
-    ['Fascia di età',i.ageGroup==='under35'?'Meno di 35 anni':'35 anni o più'],
-    ['Anzianità Inarcassa',i.registration==='first5'?'Primi 5 anni solari':'Oltre i primi 5 anni'],
-    ['Aliquota contributi dipendente',`${numbers.format(i.employeeRate)}%`],
-    ['Aliquota pensionistica dipendente',`${numbers.format(i.employeePensionRate)}%`],['Massimale dipendente applicato',i.employeeCapped?'Sì: 122.295 €':'No'],
-    ['Contribuzione Inarcassa',f.reduced?'Ridotta':'Intera'],['Quota integrativo per la pensione',`${numbers.format(i.integrativeCreditRate)}%`],
-    ['Contributi dedotti fiscalmente',numeric(f.deducted),i.deductible===null?'Annui stimati':'Versati inseriti'],
-    ['Quota maternità/paternità provvisoria',numeric(f.maternity)],
-    ['Pensione','Incremento stimato del montante nell\'anno; prima di rivalutazioni e integrazioni figurative; non è l\'assegno pensionistico futuro.'],
-    ['Ipotesi','Anno intero a regime. IVA oltre 85.000 €. IRPEF ordinaria oltre 100.000 €. Nessun altro reddito. TFR conferito solo nella previdenza.'],
-    ['Modello','Proiezione CCNL Elettrico. Misure fiscali 2027 in iter al 25/12/2026. Contributi Inarcassa su parametri 2026.'],
+    ['RAL',employee?'Dipendente':'Partita IVA',period],
+    ['Importi in euro'],['Netto annuo',r.net],['Media mensile',r.monthly],['Versamenti previdenziali annui',r.pensionAnnual],
   ];
-  const csv='\ufeff'+rows.map(row=>row.map(value=>`"${String(value).replaceAll('"','""')}"`).join(';')).join('\r\n');
+  if(!employee)rows.push([],['Fatturazione annua'],...invoiceRows(r));
+  for(const [heading,lines] of groups)rows.push([],[heading],...lines);
+  if(employee) {
+    rows.push([],['Mese','Stipendio netto','Extra netto','Totale netto','Addizionale inclusa'],
+      ...monthlyPayroll(i,r).map(row=>[monthNames[row.month-1],row.ordinary,row.extra,row.net,-row.local]));
+  }
+  rows.push([],['Ipotesi'],['Domicilio fiscale','Riva del Garda, Trentino'],['Periodo simulato',period]);
+  const yes=flag=>flag?'Sì':'No';
+  const pct=n=>numbers.format(n)+'%';
+  if(employee) {
+    rows.push(['Contratto','CCNL Elettrico, livello BSS'],['Mensilità per la media',i.months.toString()],
+      ['Ulteriore detrazione in busta',yes(i.extraInPayroll)],['Polizza per mensilità',i.policy],
+      ['Aliquota INPS personale',pct(i.employeeRate)],['Massimale INPS applicato',yes(i.employeeCapped)],
+      ['Adesione Laborfonds',yes(i.laborfonds)],['Destinazione TFR',i.laborfonds?'100% a Laborfonds':'Accantonato a parte']);
+    if(i.scenario!=='steady')rows.push(['Ipotesi under 30 nel 2027',yes(i.youngRelief)],['Ipotesi rinnovi al 5% nel 2027',yes(i.renewalRelief)]);
+    if(i.laborfonds)rows.push(['Quota personale',pct(i.fundRate)],['Aliquota aziendale',pct(i.employerRate)],
+      ['Quota aziendale percentuale annua',r.fundMatch],['Quota fissa per 14 mensilità',r.fundFixed],['Scatti BSS al fondo',r.fundSteps]);
+  } else {
+    rows.push(['Anno contributi Inarcassa','2026'],['Fascia di età',i.ageGroup==='under35'?'Meno di 35 anni':'35 anni o più'],
+      ['Anzianità Inarcassa',i.registration==='first5'?'Primi 5 anni solari':'Oltre i primi 5 anni'],
+      ['Integrativo accreditato',pct(i.integrativeCreditRate)],['Contributi in deduzione',i.deductible===null?'Annui stimati':'Importo inserito'],
+      ['Modello','Anno intero a regime. IVA oltre 85.000 €. IRPEF ordinaria oltre 100.000 €.']);
+  }
+  rows.push(['Fonti','Simulazione sulle misure fiscali in discussione al 25/12/2026.']);
+  const field=value=>typeof value==='number'?value.toFixed(2).replace('.',','):String(value).replaceAll('"','""');
+  const csv='\ufeff'+rows.map(row=>row.map(value=>'"'+field(value)+'"').join(';')).join('\r\n');
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
-  const a=document.createElement('a');a.href=url;a.download='RAL-confronto-'+(i.scenario==='steady'?'regime':i.scenario)+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  const link=document.createElement('a');
+  link.href=url;
+  link.download='RAL-'+(employee?'dipendente':'partita-iva')+'-'+(i.scenario==='steady'?'regime':i.scenario)+'.csv';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
-let initial = {...DEFAULTS};
-try {
-  const saved = JSON.parse(localStorage.getItem(storageKey));
-  if(saved){
-    const migrated={...DEFAULTS,...saved,gross:DEFAULTS.gross,ageGroup:saved.ageGroup??(saved.youngEligible===false?'35plus':'under35'),
-      registration:saved.registration??(saved.period==='ordinary'&&saved.reduction!=='reduced'?'later':'first5')};
-    if(calculate(migrated).valid)initial=migrated;
-  }
-} catch { /* Un salvataggio non disponibile o incompatibile usa l'esempio iniziale. */ }
-setInputs(initial);
-$('calculator').addEventListener('submit',event=>event.preventDefault());
-$('calculator').addEventListener('input',event=>{if(event.target.id!=='gross-range')update();});
-$('calculator').addEventListener('change',update);
-$('gross-range').addEventListener('input',()=>{ $('gross').value=numbers.format(Number($('gross-range').value)); update(); });
+restorePreferences();
+setInputs(preferences,['gross',...profileFields.employee,...profileFields.freelance]);
+$('settings').open=!compact.matches;
+compact.addEventListener('change',()=>{ $('settings').open=!compact.matches||!lastSimulation; });
+form.addEventListener('submit',event=>event.preventDefault());
+form.addEventListener('input',event=>{
+  if(event.target.id==='gross-range')$('gross').value=numbers.format(Number(event.target.value));
+  update();
+});
 for (const key of numericKeys) $(key).addEventListener('blur',()=>{
-  const value = parseItalian($(key).value,key==='deductible'||key==='fiscalCosts');
-  if (value!==null && Number.isFinite(value)) {
+  const value=parseItalian($(key).value,key==='deductible'||key==='fiscalCosts');
+  if(value!==null && Number.isFinite(value)){
     $(key).value=numbers.format(value);
-    if(key==='gross')syncGrossRange(readInput());
     update();
   }
 });
-$('reset').addEventListener('click',()=>{ setInputs(DEFAULTS); update(); });
+$('reset').addEventListener('click',()=>{
+  setInputs(DEFAULTS,['gross',...profileFields[profile]]);
+  update();
+});
 $('export').addEventListener('click',exportSummary);
+for(const [index,tab] of tabs.entries()){
+  tab.addEventListener('click',()=>{
+    if(profile===tab.dataset.tab)return;
+    selectProfile(tab.dataset.tab);
+    window.scrollTo(0,0);
+  });
+  tab.addEventListener('keydown',event=>{
+    const next={ArrowLeft:(index+tabs.length-1)%tabs.length,ArrowRight:(index+1)%tabs.length,Home:0,End:tabs.length-1}[event.key];
+    if(next===undefined)return;
+    event.preventDefault();
+    tabs[next].focus();
+    tabs[next].click();
+  });
+}
 const dialog = $('method-dialog');
-for (const key of ['open-method','footer-method']) $(key).addEventListener('click',()=>dialog.showModal());
+for (const key of ['open-method','footer-method']) $(key).addEventListener('click',()=>{dialog.showModal();document.querySelector('.dialog-content').scrollTop=0;});
 for (const key of ['close-method','done-method']) $(key).addEventListener('click',()=>dialog.close());
 dialog.addEventListener('click',event=>{ if (event.target===dialog) {
   const r=dialog.getBoundingClientRect();
   if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom) dialog.close();
 }});
-update();
-window.addEventListener('resize',()=>{if(lastResult)drawChart(lastInput,lastResult);});
+
+selectProfile('employee');
 
 // Scope relativo: l'installazione resta confinata alla PWA RAL.
 if ('serviceWorker' in navigator) {

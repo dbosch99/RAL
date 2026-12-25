@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculate, DEFAULTS, incomeTax, monthlyPayroll, roundMoney } from '../src/calculator.js';
+import { calculate, calculateProfile, DEFAULTS, incomeTax, monthlyPayroll, roundMoney } from '../src/calculator.js';
 
 test('Vuoto e zero nei contributi deducibili restano distinti',()=>{
   const zero=calculate({...DEFAULTS,deductible:0});
@@ -246,4 +246,77 @@ test('Validazione delle impostazioni dipendente',()=>{
   for(const patch of [{scenario:'2030'},{youngRelief:1},{renewalRelief:'yes'},{extraInPayroll:null},
     {steadySteps:-1},{steadySteps:1.2},{steadySteps:11},{laborfonds:1},{fundRate:1},{fundRate:11},
     {policy:-10},{fundRate:NaN},{policy:NaN}])assert.equal(calculate(patch).valid,false);
+});
+
+test('Ogni scheda calcola solo il profilo attivo anche con errori nei campi nascosti',()=>{
+  const emp=calculateProfile('employee',{...DEFAULTS,deductible:NaN,ageGroup:'errata'});
+  const free=calculateProfile('freelance',{...DEFAULTS,policy:NaN,employerFixed:-1,months:14});
+  assert.equal(emp.valid,true);
+  assert.equal(free.valid,true);
+  assert.equal(emp.result.net,31726.65);
+  assert.equal(emp.result.pensionAnnual,17292.46);
+  assert.equal(roundMoney(free.result.net),36119.58);
+  assert.equal(roundMoney(free.result.pensionAnnual),3062.60);
+  assert.equal(free.result.monthly,free.result.net/12);
+  assert.equal('fundAnnual' in free.result,false);
+  assert.equal('invoice' in emp.result,false);
+  assert.equal(calculateProfile('employee',{policy:NaN}).valid,false);
+  assert.equal(calculateProfile('freelance',{deductible:NaN}).valid,false);
+});
+
+test('Il TFR è incluso una sola volta nella previdenza oppure indicato separatamente',()=>{
+  for (const scenario of ['2027','2028','steady']) {
+    const active=calculateProfile('employee',{scenario}).result;
+    const off=calculateProfile('employee',{scenario,laborfonds:false}).result;
+    assert.equal(active.tfrAnnual,2764.54);
+    assert.equal(active.fundTfr,active.tfrAnnual);
+    assert.equal(active.tfrOutside,0);
+    assert.equal(off.tfrAnnual,active.tfrAnnual);
+    assert.equal(off.tfrOutside,off.tfrAnnual);
+    assert.equal(off.fundTfr,0);
+    assert.equal(off.pensionAnnual,off.inpsAnnual);
+    assert.equal(roundMoney(active.pensionAnnual-off.pensionAnnual),active.fundAnnual);
+    assert.equal(roundMoney(active.contributions-off.contributions),active.fundEmployee);
+    assert.equal(roundMoney(off.net+off.taxes+off.contributions-off.benefits),DEFAULTS.gross);
+    assert.equal(roundMoney(active.net+active.taxes+active.contributions-active.benefits),DEFAULTS.gross);
+  }
+  assert.equal(calculateProfile('employee',{gross:0}).result.tfrAnnual,0);
+});
+
+test('Le quote aziendali sono parametrizzate senza alterare la trattenuta personale',()=>{
+  const base=calculateProfile('employee',{}).result;
+  const changed=calculateProfile('employee',{employerRate:2,employerFixed:30}).result;
+  assert.equal(base.fundMatch,484.08);
+  assert.equal(base.fundFixed,336);
+  assert.equal(base.fundEmployee,484.08);
+  assert.equal(base.fundAnnual,4068.70);
+  assert.equal(changed.fundMatch,800.16);
+  assert.equal(changed.fundFixed,420);
+  assert.equal(changed.net,base.net);
+  assert.equal(changed.fundEmployee,base.fundEmployee);
+  assert.equal(roundMoney(changed.fundAnnual-base.fundAnnual),400.08);
+  assert.equal(calculateProfile('employee',{employerFixed:500}).result.fundExcess,2668.16);
+  for(const patch of [{employerRate:NaN},{employerRate:-1},{employerRate:101},{employerFixed:NaN},{employerFixed:-1},{fundRate:NaN}]){
+    assert.equal(calculateProfile('employee',patch).valid,false);
+    assert.equal(calculateProfile('employee',{...patch,laborfonds:false}).valid,true);
+  }
+});
+
+test('La scheda Partita IVA mantiene i minimi a fatturato zero',()=>{
+  const {result}=calculateProfile('freelance',{gross:0});
+  assert.equal(result.net,-1277.16);
+  assert.equal(result.pensionAnnual,1070);
+  assert.equal(result.invoiceWithVat,0);
+  assert.equal(result.taxes,0);
+});
+
+test('Entrambe le schede corrispondono al modello sulle soglie e su tutti i periodi',()=>{
+  for(const gross of [0,40007.83,85000,85000.01,100000,100000.01,200000,240000]){
+    for(const scenario of ['2027','2028','steady']){
+      const input={gross,scenario,costs:1200,fiscalCosts:980,employerFixed:20};
+      const pair=calculate(input);
+      for(const profile of ['employee','freelance'])
+        assert.deepEqual(calculateProfile(profile,input).result,pair[profile]);
+    }
+  }
 });

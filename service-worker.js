@@ -1,8 +1,8 @@
 // Incrementare la versione quando cambiano codice o risorse della PWA.
 const CACHE_PREFIX = 'ral-pwa-';
-const CACHE = `${CACHE_PREFIX}2026-12-25-v2`;
+const CACHE = `${CACHE_PREFIX}2026-12-25-v3`;
 const ASSETS = [
-  './', './index.html', './styles.css?v=confronto-2', './src/app.js?v=confronto-2', './src/calculator.js?v=confronto-2', './src/chart.js?v=confronto-2',
+  './', './index.html', './styles.css?v=schede-1', './src/app.js?v=schede-1', './src/calculator.js?v=schede-1',
   './manifest.json', './Icone/RAL-16.png', './Icone/RAL-32.png',
   './Icone/RAL-180.png', './Icone/RAL-192.png', './Icone/RAL-512.png'
 ];

@@ -4,9 +4,15 @@ Calcolatore del netto annuo da dipendente e da partita IVA Inarcassa, forfettari
 
 Sito: https://dbosch99.github.io/RAL/
 
+## Schede
+
+La pagina si apre su "Dipendente". I due tab condividono lordo e periodo per passare da un calcolo all'altro a parità di importo. I parametri nella barra laterale, la validazione, gli avvisi, le fonti e il CSV riguardano solo la scheda attiva. Le frecce orizzontali, Home e Fine consentono di cambiare scheda da tastiera. Sugli schermi piccoli, i parametri del profilo si espandono sotto al periodo.
+
+La scheda "Dipendente" mostra la media su 12, 13 o 14 mensilità e il calendario degli accrediti. La scheda "Partita IVA" usa una media su 12 mesi e distingue i compensi dal totale in fattura. "Il calcolo completo" si apre su richiesta in entrambe le schede.
+
 ## Modello
 
-Il calcolo presuppone un anno intero di lavoro a Riva del Garda (Trentino), senza altri redditi, premi di risultato o familiari a carico. Le attività sono alternative. Il periodo selezionato determina il profilo dipendente e gli scaglioni IRPEF per entrambe le alternative. I parametri previdenziali di Inarcassa restano quelli del modello 2026. La sezione "Il calcolo completo" è chiusa all'avvio e mostra i passaggi del calcolo solo dopo l'apertura.
+Il calcolo presuppone un anno intero di lavoro a Riva del Garda (Trentino), senza altri redditi, premi di risultato o familiari a carico. Le attività sono alternative. Il periodo selezionato determina il profilo dipendente e gli scaglioni IRPEF per entrambe le alternative. I parametri previdenziali di Inarcassa restano quelli del modello 2026.
 
 ### Dipendente del settore elettrico
 
@@ -28,7 +34,7 @@ Le formule sono in `src/calculator.js`. Si ipotizzano compensi costanti anche ne
 - Oltre 85.000 € e fino a 100.000 € inclusi si mantiene l'imposta sostitutiva e si espone l'IVA in fattura.
 - Oltre 100.000 € si applicano IRPEF ordinaria e IVA.
 
-Il confronto esclude l'anno di transizione e le relative soglie di uscita immediata. L'IVA al 22% è mostrata separatamente e non entra nel netto. Per scelta del simulatore, i costi professionali sono attivi solo oltre 85.000 €. Vanno inseriti al netto dell'IVA recuperabile. Nel regime ordinario, i costi deducibili possono essere diversi dalle spese effettive. Il campo vuoto assume deducibili tutte le spese. Per i contributi deducibili, zero indica nessun versamento dedotto e il campo vuoto usa i contributi annui stimati. La quota maternità/paternità di 65,50 € resta provvisoria.
+Il modello esclude l'anno di transizione e le relative soglie di uscita immediata. L'IVA al 22% è mostrata separatamente e non entra nel netto. Per scelta del simulatore, i costi professionali sono attivi solo oltre 85.000 €. Vanno inseriti al netto dell'IVA recuperabile. Nel regime ordinario, i costi deducibili possono essere diversi dalle spese effettive. Il campo vuoto assume deducibili tutte le spese. Per i contributi deducibili, zero indica nessun versamento dedotto e il campo vuoto usa i contributi annui stimati. La quota maternità/paternità di 65,50 € resta provvisoria.
 
 La fascia di età e l'anzianità Inarcassa sono indipendenti dagli anni di attività fiscale. La riduzione richiede meno di 35 anni, primi cinque anni solari di iscrizione e reddito entro 49.907 €. La richiesta manuale non scavalca questi requisiti. Il modello non ripartisce l'anno del compimento dei 35 anni.
 
@@ -40,7 +46,7 @@ Sito statico HTML/CSS/JavaScript, senza dipendenze da installare né compilazion
 
 Avviare un server HTTP nella cartella del progetto, ad esempio `python3 -m http.server 8765 --bind 127.0.0.1`, e aprire http://127.0.0.1:8765. I moduli JavaScript richiedono HTTP: non aprire index.html direttamente come file.
 
-Per le verifiche: `node --test tests/*.test.js` con Node.js 20 o successivo. I test pubblici verificano regimi, deduzioni zero/vuote, età e anzianità, costi, massimali, bilanci e scala del grafico. Le verifiche con il file Excel sono conservate separatamente nella cartella di supporto locale; il relativo dataset non è pubblicato.
+Con Node.js 20 o successivo, eseguire `node --test tests/*.test.js`. I test coprono l'isolamento tra le schede, le diverse opzioni del fondo, la destinazione del TFR, i regimi, le deduzioni, i massimali e il calendario. Le verifiche con il file Excel restano nella cartella di supporto locale.
 
 ## Pubblicazione
 
@@ -48,7 +54,7 @@ GitHub Pages dal ramo `main`, cartella `/ (root)`. `.nojekyll` abilita la pubbli
 
 ## Dati
 
-Il calcolo avviene nel browser. A ogni ricarica la RAL riparte da 40.007,83 €. Le altre preferenze sono memorizzate in localStorage. Il pulsante di ripristino riporta tutte le opzioni ai valori iniziali. Nessun servizio di analisi è integrato. L'esportazione CSV è generata sul dispositivo. Il file Excel originale e i suoi dati personali non sono inclusi nel progetto.
+Il calcolo avviene nel browser. A ogni ricarica la RAL riparte da 40.007,83 €. Le altre preferenze sono memorizzate in localStorage. Il pulsante di ripristino reimposta la scheda attiva e i due parametri condivisi. Le preferenze specifiche dell'altra scheda rimangono invariate. Nessun servizio di analisi è integrato. L'esportazione CSV è generata sul dispositivo. Il file Excel originale e i suoi dati personali non sono inclusi nel progetto.
 
 Autore: Davide Boschetti.
 
@@ -62,10 +68,12 @@ Dopo modifiche a codice o risorse incrementare la versione CACHE in `service-wor
 
 La voce PENSIONE somma i versamenti previdenziali annui stimati, prima di spese e rivalutazioni. INPS comprende entrambe le quote con aliquota di computo iniziale del 33%. Il massimale INPS di 122.295 € per la prima iscrizione dal 1996 si applica al calcolo dell'IVS e del montante. Il fondo di integrazione salariale è separato.
 
-Laborfonds comprende la quota personale, la quota aziendale dell'1,21%, 24 € per 14 mensilità a carico del datore, gli scatti BSS da 20,23 € per 14 mensilità dal 2028 e il TFR conferito al 100%, stimato al 6,91%. Solo la quota personale viene trattenuta sul lordo. Il limite di deducibilità ordinario di 5.300 € comprende anche i contributi aziendali ed esclude il TFR. Si vedano il [CCNL Elettrico, articoli 40 e 46](https://gme.mercatoelettrico.org/portals/0/Documents/en-us/20261030_CCNL_Elettrico.pdf#page=143) e le [tabelle di Laborfonds](https://www.laborfonds.it/images/pdf/documenti-del-fondo/nota-informativa/IT_NotaInformativa.pdf#page=57).
+Il profilo iniziale simula Laborfonds con l'1,21% personale, l'1,21% aziendale, 24 € per 14 mensilità a carico del datore, gli scatti BSS da 20,23 € per 14 mensilità dal 2028 e il 100% del TFR maturando, stimato al 6,91% della RAL. Il menu delle quote personali usa le opzioni di Laborfonds. Le due quote aziendali sono parametri della simulazione. Solo la quota personale viene trattenuta sul lordo. Il limite di deducibilità ordinario di 5.300 € comprende anche i contributi aziendali ed esclude il TFR. Si vedano il [CCNL Elettrico, articoli 40 e 46](https://gme.mercatoelettrico.org/portals/0/Documents/en-us/20261030_CCNL_Elettrico.pdf#page=143) e le [tabelle di Laborfonds](https://www.laborfonds.it/images/pdf/documenti-del-fondo/nota-informativa/IT_NotaInformativa.pdf#page=57).
+
+Se si disattiva la previdenza complementare, la pensione include solo l'INPS. Il TFR è ancora accantonato, è indicato separatamente e non entra nel netto. L'esempio senza fondo esclude anche i versamenti e gli scatti al fondo, senza convertirli in retribuzione. Il simulatore non modifica le scelte contrattuali effettive.
 
 Inarcassa somma il soggettivo e la quota dell'integrativo accreditata, inizialmente al 50%. Il massimale soggettivo è 147.300 € e il volume massimo pensionabile per l'integrativo è 193.600 €.
 
-Entrambi gli assi del grafico in `src/chart.js` vanno da zero al lordo selezionato. La tabella termina allo stesso importo. A zero rimane la tabella e il grafico invita a inserire un lordo positivo. Le curve si interrompono ai cambi di costi e regime. I netti negativi restano nelle tabelle. Il cursore va da 0 a 200.000 €. Il campo testuale accetta anche importi superiori.
+Il cursore va da 0 a 200.000 €. Il campo testuale accetta anche importi superiori.
 
 Il service worker e le risorse con versione aggiornano le installazioni PWA esistenti. Le preferenze precedenti vengono migrate escludendo il lordo.
