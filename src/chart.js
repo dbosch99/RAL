@@ -1,4 +1,4 @@
-import { PARAMETERS, calculateEmployee, calculateFreelance } from './calculator.js?v=ordinario-4';
+import { PARAMETERS, calculateEmployee, calculateFreelance } from './calculator.js?v=previdenza-1';
 
 export const chartLimit = gross => gross > 0 ? Math.min(Number.MAX_VALUE,gross*5) : 50000;
 export function niceCeiling(value) {
@@ -13,16 +13,25 @@ export function chartData(input) {
   const limit=chartLimit(input.gross),samples=new Set(Array.from({length:401},(_,i)=>limit*(i/400)));
   const add=value=>{if(Number.isFinite(value)&&value>=0&&value<=limit)samples.add(value);};
   const around=value=>{add(value);add(value-.01);add(value+.01);};
-  const rate=input.employeeRate/100;
-  const forTaxable=taxable=>{
-    const cap=PARAMETERS.employeeCeiling;
-    const atCap=cap*rate+Math.max(0,cap-PARAMETERS.extraContributionThreshold)*PARAMETERS.extraContributionRate;
-    if(input.employeeCapped&&taxable>cap-atCap)return taxable+atCap;
-    const basic=taxable/(1-rate);
-    return basic<=PARAMETERS.extraContributionThreshold?basic
-      :(taxable-PARAMETERS.extraContributionThreshold*PARAMETERS.extraContributionRate)/(1-rate-PARAMETERS.extraContributionRate);
+  // L'imponibile cambia con il fondo, le polizze e l'eventuale riduzione.
+  // Campioniamo il modello reale vicino ai salti senza invertire le sole aliquote IVS.
+  const employeeAt=gross=>calculateEmployee({...input,gross});
+  const employeeLimit=employeeAt(limit);
+  const markThresholds=(key,thresholds)=>{
+    for(const threshold of thresholds){
+      if(employeeLimit[key]<=threshold)continue;
+      let low=0,high=limit;
+      for(let i=0;i<42 && high-low>.005;i++){
+        const mid=low+(high-low)/2;
+        if(employeeAt(mid)[key]<=threshold)low=mid;else high=mid;
+      }
+      add(low);add(high);
+    }
   };
-  for(const threshold of [8500,15000,20000,25000,28000,30000,32000,35000,40000,50000])around(forTaxable(threshold));
+  markThresholds('referenceIncome',[8500,15000,20000,25000,30000,32000,35000,40000,50000]);
+  markThresholds('taxable',[28000,employeeLimit.secondLimit]);
+  if(input.scenario==='2028' && input.renewalRelief)
+    markThresholds('referenceIncome',[PARAMETERS.provinceExemption+calculateEmployee({...input,gross:limit,scenario:'2027'}).renewalBase]);
   const fiscalCosts=input.fiscalCosts??input.costs;
   for(const threshold of [5500,11000,17000,28000,30000,49907,50000,PARAMETERS.pensionCeiling])around(fiscalCosts+threshold);
   for(const value of [input.gross,PARAMETERS.forfaitLimit,PARAMETERS.youngIncomeLimit/PARAMETERS.profitability,

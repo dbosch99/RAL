@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculate, DEFAULTS } from '../src/calculator.js';
+import { calculate, DEFAULTS, monthlyPayroll, roundMoney } from '../src/calculator.js';
 
 test('Vuoto e zero nei contributi deducibili restano distinti',()=>{
   const zero=calculate({...DEFAULTS,deductible:0});
@@ -33,11 +33,13 @@ test('Dati mancanti, non finiti, negativi o fuori campo non producono un netto',
 
 test('Il montante comprende il totale pensionistico e la quota integrativa accreditata',()=>{
   const r=calculate({...DEFAULTS,gross:42000});
-  assert.equal(r.employee.pensionAnnual,13860);
+  assert.equal(r.employee.inpsAnnual,13884.09);
+  assert.equal(r.employee.fundAnnual,4254.60);
+  assert.equal(r.employee.pensionAnnual,18138.69);
   assert.equal(r.freelance.pension,2375.1);
   assert.equal(r.freelance.integrativeCredited,840);
   assert.equal(r.freelance.pensionAnnual,3215.1);
-  assert.equal(r.pensionDifference,-10644.9);
+  assert.equal(r.pensionDifference,-14923.59);
   const changed=calculate({...DEFAULTS,gross:42000,costs:4000,deductible:null});
   assert.equal(changed.freelance.pensionAnnual,r.freelance.pensionAnnual);
   assert.equal(calculate({...DEFAULTS,gross:42000,reduction:'full'}).freelance.pensionAnnual,5590.2);
@@ -47,7 +49,9 @@ test('Il montante comprende il totale pensionistico e la quota integrativa accre
 test('Le aliquote pensionistiche sono regolabili e separate dal netto',()=>{
   const base=calculate({...DEFAULTS,gross:42000});
   const changed=calculate({...DEFAULTS,gross:42000,employeePensionRate:30,integrativeCreditRate:43.75});
-  assert.equal(changed.employee.pensionAnnual,12600);
+  assert.equal(changed.employee.inpsAnnual,12621.9);
+  assert.equal(changed.employee.fundAnnual,base.employee.fundAnnual);
+  assert.equal(changed.employee.pensionAnnual,16876.5);
   assert.equal(changed.freelance.pensionAnnual,3110.1);
   assert.equal(changed.employee.net,base.employee.net);
   assert.equal(changed.freelance.net,base.freelance.net);
@@ -64,12 +68,17 @@ test('Il regime passa all ordinario oltre 85.000 euro senza interrompere il conf
   const high=calculate({...DEFAULTS,gross:200000});
   const cap=calculate({...DEFAULTS,gross:122295});
   assert.equal(high.valid,true);
-  assert.equal(high.employee.pensionAnnual,40357.35);
-  assert.equal(high.employee.contributions,cap.employee.contributions);
-  assert.ok(Math.abs(high.employee.taxable-cap.employee.taxable-(200000-122295))<1e-7);
+  assert.equal(high.employee.inpsAnnual,40357.35);
+  assert.equal(high.employee.ivs,cap.employee.ivs);
+  assert.equal(high.employee.extraContributions,cap.employee.extraContributions);
+  assert.ok(high.employee.fis>cap.employee.fis);
+  assert.ok(high.employee.fundAnnual>cap.employee.fundAnnual);
+  assert.equal(roundMoney(high.employee.taxable-cap.employee.taxable),
+    roundMoney(200000-122295-(high.employee.contributions-cap.employee.contributions)
+      + high.employee.fundExcess-cap.employee.fundExcess));
   assert.ok(Number.isFinite(high.employee.net));
   const uncapped=calculate({...DEFAULTS,gross:200000,employeeCapped:false});
-  assert.equal(uncapped.employee.pensionAnnual,66000);
+  assert.equal(uncapped.employee.inpsAnnual,66021.12);
   assert.ok(uncapped.employee.contributions>high.employee.contributions);
 });
 
@@ -107,7 +116,7 @@ test('Gli importi elevati restano calcolabili e i massimali limitano soltanto i 
     assert.equal(r.freelance.pension,21358.5);
     assert.equal(r.freelance.integrativeCredited,3872);
     assert.equal(r.freelance.pensionAnnual,25230.5);
-    assert.equal(r.employee.pensionAnnual,40357.35);
+    assert.equal(r.employee.inpsAnnual,40357.35);
     assert.ok(Number.isFinite(r.employee.net)&&Number.isFinite(r.freelance.net));
     assert.ok(Math.abs(r.freelance.net-(gross-r.freelance.contributions-r.freelance.taxes))<1e-6);
   }
@@ -121,4 +130,88 @@ test('Bilancio del lordo e media mensile su un esempio generico',()=>{
     assert.ok(Math.abs(r.employee.monthly*months-r.employee.net)<1e-7);
     assert.ok(Math.abs(r.freelance.monthly*months-r.freelance.net)<1e-7);
   }
+});
+
+test('Tre periodi distinti con addizionale differita e nessun effetto su Inarcassa',()=>{
+  const results=['2027','2028','steady'].map(scenario=>calculate({gross:40000,scenario}));
+  const [a,b,c]=results.map(r=>r.employee);
+  assert.equal(a.fullIncome,35796.48);
+  assert.equal(a.exemptIncome,10738.94);
+  assert.equal(a.taxable,25057.54);
+  assert.equal(a.extraDeduction,525.44);
+  assert.equal(a.net,31721.81);
+  assert.equal(a.provinceTax,0);
+  assert.equal(b.provinceTax,308.21);
+  assert.equal(c.provinceTax,440.30);
+  assert.equal(b.netIrpef,c.netIrpef);
+  assert.equal(roundMoney(b.net-c.net),roundMoney(c.provinceTax-b.provinceTax));
+  assert.equal(b.exemptIncome,0);
+  assert.equal(c.exemptIncome,0);
+  assert.deepEqual(results[0].freelance,results[1].freelance);
+  assert.deepEqual(results[1].freelance,results[2].freelance);
+  assert.equal(calculate({scenario:'2028',gross:40000,youngRelief:false}).employee.net,c.net);
+});
+
+test('Il TFR e i contributi aziendali confluiscono nel fondo, solo la quota personale è trattenuta',()=>{
+  const e=calculate({gross:40000}).employee;
+  const off=calculate({gross:40000,laborfonds:false}).employee;
+  assert.equal(e.fundEmployee,483.96);
+  assert.equal(e.fundEmployer,819.96);
+  assert.equal(e.fundTfr,2764);
+  assert.equal(e.fundAnnual,4067.92);
+  assert.equal(e.fundSteps,0);
+  assert.equal(roundMoney(e.contributions-off.contributions),e.fundEmployee);
+  assert.equal(off.fundAnnual,0);
+  assert.equal(off.pensionAnnual,e.inpsAnnual);
+  assert.equal(e.pensionAnnual,roundMoney(e.inpsAnnual+e.fundAnnual));
+  assert.equal(calculate({gross:40000,scenario:'2028'}).employee.fundSteps,283.22);
+  const c=calculate({gross:40000,scenario:'steady'}).employee;
+  const d=calculate({gross:40000,scenario:'steady',steadySteps:10}).employee;
+  assert.equal(c.fundSteps,566.44);
+  assert.equal(d.fundSteps,2832.20);
+  assert.equal(c.net,d.net);
+  assert.equal(calculate({gross:0,scenario:'steady'}).employee.pensionAnnual,0);
+  const high=calculate({gross:80000,fundRate:10}).employee;
+  assert.equal(high.fundExcess,roundMoney(high.fundEmployee+high.fundEmployer-5300));
+});
+
+test('Opzioni fiscali indipendenti, riduzione limitata e imponibile di riferimento invariato',()=>{
+  const ordinary=calculate({gross:40000,youngRelief:false}).employee;
+  const e=calculate({gross:40000}).employee;
+  const waiver=calculate({gross:40000,extraInPayroll:false}).employee;
+  const renewal=calculate({gross:40000,renewalRelief:true}).employee;
+  assert.equal(ordinary.exemptIncome,0);
+  assert.equal(ordinary.workDeduction,e.workDeduction);
+  assert.equal(ordinary.extraDeduction,e.extraDeduction);
+  assert.equal(e.renewalTax,0);
+  assert.equal(roundMoney(e.net-waiver.net),e.extraDeduction);
+  assert.equal(waiver.extraDeduction,0);
+  assert.equal(renewal.renewalTax,roundMoney(.05*renewal.renewalBase));
+  assert.equal(renewal.fullIncome,e.fullIncome);
+  assert.ok(renewal.net>e.net);
+  assert.equal(calculate({gross:50000}).employee.exemptIncome,12000);
+  assert.equal(calculate({gross:50000,scenario:'2028',renewalRelief:true}).employee.renewalTax,0);
+  assert.equal(calculate({gross:25000,scenario:'2028'}).employee.provinceTax,0);
+});
+
+test('La somma dei dodici accrediti corrisponde al netto annuo senza duplicare 13ª, 14ª e addizionale',()=>{
+  for(const scenario of ['2027','2028','steady'])for(const gross of [0,12000,27000,35000,41000.37,67000,150000]){
+    for(const renewalRelief of [false,true]){
+      const input={gross,scenario,renewalRelief};
+      const e=calculate(input).employee, rows=monthlyPayroll(input);
+      assert.equal(rows.length,12);
+      assert.equal(roundMoney(rows.reduce((s,v)=>s+v.net,0)),e.net);
+      assert.equal(roundMoney(rows.reduce((s,v)=>s+v.local,0)),e.provinceTax);
+      assert.equal(rows[11].local,0);
+      assert.deepEqual(rows.filter(v=>v.extra>0).map(v=>v.month),gross?[6,12]:[]);
+      assert.deepEqual(monthlyPayroll({...input,months:14}),rows);
+      for(const row of rows)assert.equal(roundMoney(row.ordinary+row.extra),row.net);
+    }
+  }
+});
+
+test('Validazione delle impostazioni dipendente',()=>{
+  for(const patch of [{scenario:'2030'},{youngRelief:1},{renewalRelief:'yes'},{extraInPayroll:null},
+    {steadySteps:-1},{steadySteps:1.2},{steadySteps:11},{laborfonds:1},{fundRate:1},{fundRate:11},
+    {policy:-10},{fundRate:NaN},{policy:NaN}])assert.equal(calculate(patch).valid,false);
 });

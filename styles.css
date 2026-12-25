@@ -7,3 +7,74 @@
 @media(max-width:460px){.pension-block{padding-top:15px;margin-top:18px}.pension-caption{font-size:9px}.pension-block .net-value{font-size:clamp(23px,6.3vw,29px)}.difference-row{grid-template-columns:1fr auto;gap:8px}.difference-row>strong{font-size:25px}.difference-row .monthly-difference,.difference-context{grid-column:1/-1;border:0;padding:0;margin:0}.comparison-heading{align-items:flex-start}.comparison-heading>span:last-child{font-size:9px}.difference-row h2{font-size:12px}.difference-context{font-size:9px}.scope-note{font-size:9px;padding:8px}.unavailable .card-tag{margin-left:0}.pension-difference-row{margin-top:14px!important;padding-top:14px!important}}
 
 .chart .axis-title{font-size:12px;fill:#4b625a;font-weight:600}.regime-boundary{stroke:#91a69a;stroke-width:1;stroke-dasharray:4 4}.chart .regime-label{fill:#728578;font-size:9px}.chart svg{overflow:visible}.scope-note{color:#53654c;background:#f0f4eb;border-color:#d5dfce}.net-value{overflow-wrap:anywhere}.advanced-content .field[hidden]{display:none}select:disabled{color:#6b756e;background:#f0f1ed;opacity:1}.card-tag{max-width:57%;white-space:normal;text-align:right}
+
+/* Periodo e opzioni del dipendente */
+.years{border:0;min-width:0;margin:0;padding:0;grid-column:1/-1}
+.years legend{font-weight:600;font-size:12px;padding:0;margin-bottom:8px}
+.year-options{display:grid;grid-template-columns:1fr 1fr 1.24fr;border-radius:8px;padding:3px;background:#e8ede7}
+.year-options label{position:relative;cursor:pointer}
+.year-options input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.year-options span{display:block;text-align:center;padding:10px 0;color:#455e54;font-weight:600;font-size:12px;border-radius:6px}
+.year-options input:checked+span{background:#345776;color:white;box-shadow:0 1px 3px #183b3520}
+.year-options input:focus-visible+span{outline:2px solid var(--green);outline-offset:2px}
+.switches,#fund-options{grid-column:1/-1}
+.advanced-content>.hint,.switches .hint{margin:5px 0 15px}
+#fund-options{padding-top:12px}
+#steps-field{margin-bottom:18px}
+.sidebar .field:has(#months),.sidebar .field:has(#employeeRate){grid-column:1/-1}
+
+/* Versamenti previdenziali */
+.net-card{display:flex;flex-direction:column;min-width:0}
+.net-card .net-value{white-space:normal;overflow-wrap:anywhere}
+.pension-block{flex:1}
+.fund-lines,.fund-detail dl{font-size:12px;font-variant-numeric:tabular-nums;margin:12px 0 0}
+.fund-lines>div,.fund-detail dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0}
+.fund-lines dt{font-size:10px;font-weight:650;letter-spacing:1px;color:#49645a}
+.fund-lines dd,.fund-detail dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
+.fund-lines>div+div{border-top:1px solid #edf0e9}
+.employee-card .fund-lines dd{color:#345776}
+.freelance-card .fund-lines dd{color:#1c624c}
+.fund-detail{margin-top:5px;font-size:11px;color:#486356}
+.fund-detail summary{font-weight:550;cursor:pointer;padding:5px 0}
+.fund-detail dl{font-size:11px;margin:6px 0 0;padding:7px 12px;border-radius:7px;background:#f5f8f5}
+.fund-detail dl>div{padding:4px 0}
+.fund-detail dt{color:#586e63}
+.fund-detail dd{color:var(--ink)}
+.net-card .composition{margin-top:18px}
+.result-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* Accrediti nel mese */
+.pay-marker,.pay-track i+i{background:#a5c9d9}
+.payroll-bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;padding:18px 22px 22px;font-variant-numeric:tabular-nums}
+.pay-column{display:grid;justify-items:center;gap:8px;align-content:end;min-width:0}
+.pay-column strong{font-size:clamp(10px, .86vw, 13px);color:#345776;font-weight:650}
+.pay-track{height:92px;width:min(64%,44px);display:flex;flex-direction:column-reverse;background:#f2f5f7;border-radius:5px;overflow:hidden}
+.pay-track i{display:block;width:100%;background:#597da3}
+.pay-column span{white-space:nowrap;font-size:10px;color:#536d66;font-weight:550}
+.payroll-data{border-top:1px solid #edf0e9}
+.payroll-data summary{cursor:pointer}
+.payroll-data th:first-child{padding-left:0}
+.payroll-data td:last-child{padding-right:0;font-weight:650;color:#345776}
+.payroll-data .pay-extra{background:#f4f8fa}
+.payroll-data tfoot>*{font-weight:700}
+.payroll-data .table-scroll{padding-bottom:10px}
+@media(min-width:761px) and (max-width:980px),(max-width:680px){
+  .payroll-bars{grid-template-columns:repeat(6,minmax(0,1fr));row-gap:20px;padding:10px 12px 16px}
+  .pay-track{height:68px}
+  .pay-column span{font-size:9px}
+}
+@media(max-width:540px){
+  .result-grid{grid-template-columns:minmax(0,1fr)}
+  .net-card .net-value{font-size:clamp(26px,8vw,36px)}
+  .net-card .pension-value{font-size:clamp(23px,7vw,32px)}
+  .net-card .card-details>div{flex-direction:row;align-items:baseline;justify-content:space-between;gap:6px;font-size:11px;margin-top:3px}
+  .net-card .monthly{display:flex}
+  .payroll-data{padding:0 15px}
+  .payroll-bars{padding-inline:8px}
+  .pay-column span{letter-spacing:-.25px}
+}
+@media(max-width:385px){
+  .payroll-bars{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pay-track{height:46px}
+}
+@media print{.pay-track i{print-color-adjust:exact;-webkit-print-color-adjust:exact}}

@@ -6,7 +6,21 @@ Sito: https://dbosch99.github.io/RAL/
 
 ## Modello
 
-Trasposizione del file "Confronto dipendente e partita IVA.xlsx", fogli Confronto e Parametri. Anno fiscale 2026, domicilio fiscale a Riva del Garda (Trentino), anno intero, nessun altro reddito o detrazione personale. Il sito non costituisce un calcolo generalizzato per tutti i comuni, casse previdenziali o regimi IVA.
+Il calcolo presuppone un anno intero di lavoro a Riva del Garda (Trentino), senza altri redditi, premi di risultato o familiari a carico. Le attività sono alternative. Il periodo selezionato modifica il profilo dipendente. Per confrontare gli scenari a condizioni costanti, la simulazione Inarcassa mantiene il modello del foglio "Confronto dipendente e partita IVA.xlsx" del 2026.
+
+### Dipendente del settore elettrico
+
+Il calcolo usa il CCNL Elettrico, livello BSS, con RAL costante su 14 mensilità. La quattordicesima di giugno esclude l'EDR di 10,33 €. La tredicesima è a dicembre. Il calendario ripartisce le detrazioni per giorni, separa le mensilità aggiuntive e riconcilia gli arrotondamenti sull'ultimo accredito. Il divisore selezionato per la media mensile lascia invariato il calendario.
+
+- **2027**. Saldo provinciale precedente nullo. Si può simulare la riduzione under 30 sulla prima assunzione stabile nel settore privato nel 2026 o 2027. Il 30% dei primi 40.000 € è escluso dalla base IRPEF e resta rilevante per le soglie di detrazione e la deduzione provinciale. Si può simulare separatamente il 5% sulle tranche dei rinnovi BSS, se il reddito dipendente dell'anno precedente era entro 33.000 €. L'opzione è disattivata in origine.
+- **2028**. IRPEF ordinaria e saldo provinciale calcolato sul 2027 a parità di RAL, tenendo conto delle scelte per il 2027.
+- **A regime**. IRPEF e addizionale senza i benefici temporanei. Anno di riferimento 2029, scatti configurabili.
+
+Il netto rappresenta la somma degli accrediti stimati. L'addizionale è quella trattenuta in busta da gennaio a novembre. La stima tiene separati il saldo e l'IRPEF dell'anno corrente. L'ulteriore detrazione può essere disattivata per rappresentare la rinuncia in busta paga. Gli eventuali recuperi in dichiarazione sono esclusi.
+
+Le misure del 2027 sono ipotesi relative al [disegno di legge di bilancio al 25 dicembre 2026](https://documenti.camera.it/leg19/dossier/testi/ID0016d.htm), commi 25, 29 e 174. Applicabilità e cumulo sono da verificare. Per le soglie contributive e le annualità successive si mantengono le regole disponibili, senza indicizzazione. Altri riferimenti sono nel pannello "Metodo e ipotesi".
+
+### Partita IVA Inarcassa
 
 Le formule sono in `src/calculator.js`. Fino a 85.000 € inclusi si applica il forfettario, oltre il regime ordinario per un anno intero a regime. Non si simula l'anno di transizione. Non esiste un massimo applicativo del lordo. Nei contributi deducibili, zero significa nessun versamento dedotto; vuoto usa i contributi annui stimati. Nell'ordinario, i costi fiscalmente deducibili sono separati dalle spese effettive; vuoto assume deducibili tutte le spese. I costi vanno inseriti al netto dell'IVA recuperabile. L'IVA ipotizzata al 22% è mostrata separatamente e non riduce il netto. La quota maternità/paternità di 65,50 € resta provvisoria come nel modello.
 
@@ -40,9 +54,11 @@ Dopo modifiche a codice o risorse incrementare la versione CACHE in `service-wor
 
 ## Previdenza e importi elevati
 
-La voce PENSIONE indica i contributi pensionistici annui stimati, prima di rivalutazioni e integrazioni figurative, e resta distinta dal netto disponibile. Per il dipendente si applica un'aliquota complessiva iniziale del 33%; per Inarcassa si sommano soggettivo e quota dell'integrativo totale dovuto, inizialmente al 50%. Le due aliquote sono modificabili e corrispondono ai nuovi parametri del modello Excel.
+La voce PENSIONE somma i versamenti previdenziali annui stimati, prima di spese e rivalutazioni. INPS comprende entrambe le quote con aliquota di computo iniziale del 33%. Il massimale INPS di 122.295 € per la prima iscrizione dal 1996 si applica al calcolo dell'IVS e del montante. Il fondo di integrazione salariale è separato.
 
-L'opzione Prima iscrizione previdenziale dal 1996 applica il massimale INPS 2026 di 122.295 € a contributi e montante. Può essere disattivata quando non applicabile. Le contribuzioni minori sull'eccedenza non sono simulate separatamente. Inarcassa applica il massimale soggettivo di 147.300 € e il volume massimo pensionabile di 193.600 € alla quota integrativa retrocessa. I massimali non bloccano il calcolo del reddito superiore.
+Laborfonds comprende la quota personale, la quota aziendale dell'1,21%, 24 € per 14 mensilità a carico del datore, gli scatti BSS da 20,23 € per 14 mensilità dal 2028 e il TFR conferito al 100%, stimato al 6,91%. Solo la quota personale viene trattenuta sul lordo. Il limite di deducibilità ordinario di 5.300 € comprende anche i contributi aziendali ed esclude il TFR. Si vedano il [CCNL Elettrico, articoli 40 e 46](https://gme.mercatoelettrico.org/portals/0/Documents/en-us/20261030_CCNL_Elettrico.pdf#page=143) e le [tabelle di Laborfonds](https://www.laborfonds.it/images/pdf/documenti-del-fondo/nota-informativa/IT_NotaInformativa.pdf#page=57).
+
+Inarcassa somma il soggettivo e la quota dell'integrativo accreditata, inizialmente al 50%. Il massimale soggettivo è 147.300 € e il volume massimo pensionabile per l'integrativo è 193.600 €.
 
 Il grafico in `src/chart.js` parte da zero, mostra i nomi degli assi e arriva a cinque volte il lordo inserito. Con lordo zero usa 50.000 €. Campionamento a dimensione limitata, soglie fiscali aggiunte e curve separate nel passaggio a ordinario. I netti negativi restano nelle tabelle. Lo slider ha un intervallo fisso da 0 a 200.000 €; il campo testuale non ha un massimo prefissato.
 
