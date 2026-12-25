@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculate, DEFAULTS, monthlyPayroll, roundMoney } from '../src/calculator.js';
+import { calculate, DEFAULTS, incomeTax, monthlyPayroll, roundMoney } from '../src/calculator.js';
 
 test('Vuoto e zero nei contributi deducibili restano distinti',()=>{
   const zero=calculate({...DEFAULTS,deductible:0});
@@ -19,15 +19,15 @@ test('Aliquota fiscale e riduzione Inarcassa indipendenti',()=>{
   assert.equal(calculate({...DEFAULTS,gross:65000,reduction:'reduced'}).freelance.reduced,false);
 });
 test('Costi e integrativo non vengono sottratti due volte',()=>{
-  const a=calculate({...DEFAULTS}),b=calculate({...DEFAULTS,costs:1234});
+  const a=calculate({gross:90000}),b=calculate({gross:90000,costs:1234});
   assert.equal(a.freelance.taxes,b.freelance.taxes);
   assert.ok(Math.abs(a.freelance.net-b.freelance.net-1234)<1e-7);
-  assert.equal(a.freelance.integrative,1480);
+  assert.equal(a.freelance.integrative,3600);
   assert.equal(a.freelance.integrativeOwn,0);
-  assert.equal(a.freelance.invoice,38480);
+  assert.equal(a.freelance.invoice,93600);
 });
 test('Dati mancanti, non finiti, negativi o fuori campo non producono un netto',()=>{
-  for(const patch of [{gross:NaN},{gross:-1},{gross:Infinity},{costs:-1},{costs:NaN},{employeeRate:-1},{employeeRate:101},{deductible:-1},{deductible:NaN},{months:0},{months:11},{period:'altro'},{reduction:'altro'},{ageGroup:'altro'},{registration:'altro'},{employeePensionRate:NaN},{employeePensionRate:101},{integrativeCreditRate:-1},{integrativeCreditRate:Infinity},{employeeCapped:'true'},{gross:100000,fiscalCosts:-1},{gross:100000,fiscalCosts:NaN}])
+  for(const patch of [{gross:NaN},{gross:-1},{gross:Infinity},{gross:90000,costs:-1},{gross:90000,costs:NaN},{employeeRate:-1},{employeeRate:101},{deductible:-1},{deductible:NaN},{months:0},{months:11},{period:'altro'},{reduction:'altro'},{ageGroup:'altro'},{registration:'altro'},{employeePensionRate:NaN},{employeePensionRate:101},{integrativeCreditRate:-1},{integrativeCreditRate:Infinity},{employeeCapped:'true'},{gross:100001,fiscalCosts:-1},{gross:100001,fiscalCosts:NaN}])
     assert.equal(calculate({...DEFAULTS,...patch}).valid,false,JSON.stringify(patch));
 });
 
@@ -57,14 +57,44 @@ test('Le aliquote pensionistiche sono regolabili e separate dal netto',()=>{
   assert.equal(changed.freelance.net,base.freelance.net);
 });
 
-test('Il regime passa all ordinario oltre 85.000 euro senza interrompere il confronto',()=>{
-  assert.ok(calculate({...DEFAULTS,gross:85000}).freelance);
-  const over=calculate({...DEFAULTS,gross:85000.01});
-  assert.equal(over.valid,true);
-  assert.equal(over.freelance.regime,'ordinary');
-  assert.ok(Number.isFinite(over.difference));
-  assert.ok(Number.isFinite(over.pensionDifference));
-  assert.equal(calculate({...DEFAULTS,gross:85000}).freelance.regime,'forfait');
+test('La RAL iniziale riproduce i tre accrediti annui del profilo elettrico',()=>{
+  assert.equal(DEFAULTS.gross,40007.83);
+  assert.deepEqual(['2027','2028','steady'].map(scenario=>calculate({scenario}).employee.net),
+    [31726.65,28167.47,28035.35]);
+});
+
+test('Gli scaglioni cambiano solo nel 2027 sia per il dipendente sia per il professionista ordinario',()=>{
+  for(const scenario of ['2027','2028','steady']){
+    assert.equal(incomeTax(28000,scenario).grossTax,6440);
+    assert.equal(incomeTax(50000,scenario).grossTax,13700);
+    assert.equal(incomeTax(55000,scenario).grossTax,scenario==='2027'?15350:15850);
+    assert.equal(incomeTax(60000,scenario).grossTax,scenario==='2027'?17500:18000);
+    const {employee,freelance}=calculate({scenario,gross:110000,youngRelief:false});
+    for(const result of [employee,freelance]){
+      assert.equal(result.secondLimit,scenario==='2027'?55000:50000);
+      assert.equal(result.grossTax,incomeTax(result.taxable,scenario).grossTax);
+    }
+  }
+});
+
+test('Oltre 85.000 euro si attivano IVA e costi, oltre 100.000 euro anche il regime ordinario',()=>{
+  for(const gross of [0,40007.83,85000,85000.01,90000,100000,100000.01]){
+    const f=calculate({gross,costs:2000,fiscalCosts:1500}).freelance;
+    assert.equal(f.vatApplies,gross>85000);
+    assert.equal(f.vat,gross>85000?roundMoney(f.invoice*.22):0);
+    assert.equal(f.regime,gross<=100000?'forfait':'ordinary');
+    assert.equal(f.costs,gross>85000?2000:0);
+    assert.equal(f.fiscalCosts,gross>100000?1500:0);
+    if(gross<=100000){
+      assert.equal(f.income,gross*.78);
+      assert.equal(f.taxes,roundMoney(gross*.78*.05));
+    }
+  }
+  assert.deepEqual(calculate({gross:85000,costs:NaN,fiscalCosts:-1}),calculate({gross:85000}));
+  assert.deepEqual(calculate({gross:100000,fiscalCosts:NaN}),calculate({gross:100000}));
+});
+
+test('Il massimale IVS limita i contributi anche nel confronto con il regime ordinario',()=>{
   const high=calculate({...DEFAULTS,gross:200000});
   const cap=calculate({...DEFAULTS,gross:122295});
   assert.equal(high.valid,true);
@@ -83,7 +113,7 @@ test('Il regime passa all ordinario oltre 85.000 euro senza interrompere il conf
 });
 
 test('Costi deducibili, contributi personali e IVA hanno ruoli distinti nell ordinario',()=>{
-  const r=calculate({...DEFAULTS,gross:100000,costs:20000,fiscalCosts:8000,deductible:12000,ageGroup:'35plus'}).freelance;
+  const r=calculate({...DEFAULTS,scenario:'steady',gross:110000,costs:30000,fiscalCosts:18000,deductible:12000,ageGroup:'35plus'}).freelance;
   assert.equal(r.income,92000);
   assert.equal(r.pension,13340);
   assert.equal(r.taxable,80000);
@@ -91,22 +121,22 @@ test('Costi deducibili, contributi personali e IVA hanno ruoli distinti nell ord
   assert.equal(r.provinceTax,1134);
   assert.equal(r.taxes,27734);
   assert.equal(r.net,38860.5);
-  assert.equal(r.invoice,104000);
-  assert.equal(r.vat,22880);
-  assert.equal(r.invoiceWithVat,126880);
-  const blank=calculate({...DEFAULTS,gross:100000,costs:20000,fiscalCosts:null,deductible:null}).freelance;
-  assert.equal(blank.fiscalCosts,20000);
+  assert.equal(r.invoice,114400);
+  assert.equal(r.vat,25168);
+  assert.equal(r.invoiceWithVat,139568);
+  const blank=calculate({...DEFAULTS,gross:110000,costs:30000,fiscalCosts:null,deductible:null}).freelance;
+  assert.equal(blank.fiscalCosts,30000);
   assert.equal(blank.deducted,blank.contributions);
-  const zero=calculate({...DEFAULTS,gross:100000,costs:20000,fiscalCosts:0}).freelance;
-  assert.equal(zero.income,100000);
+  const zero=calculate({...DEFAULTS,gross:110000,costs:30000,fiscalCosts:0}).freelance;
+  assert.equal(zero.income,110000);
   assert.ok(zero.taxes>blank.taxes);
 });
 
 test('Età, prima iscrizione e reddito sono necessari anche con riduzione richiesta manualmente',()=>{
-  for(const patch of [{ageGroup:'35plus'},{registration:'later'},{costs:50092.99}])
-    assert.equal(calculate({...DEFAULTS,gross:100000,costs:50093,reduction:'reduced',...patch}).freelance.reduced,false);
-  assert.equal(calculate({...DEFAULTS,gross:100000,costs:50093}).freelance.reduced,true);
-  assert.equal(calculate({...DEFAULTS,gross:100000,costs:50093,period:'ordinary'}).freelance.reduced,true);
+  for(const patch of [{ageGroup:'35plus'},{registration:'later'},{costs:60092.99}])
+    assert.equal(calculate({...DEFAULTS,gross:110000,costs:60093,reduction:'reduced',...patch}).freelance.reduced,false);
+  assert.equal(calculate({...DEFAULTS,gross:110000,costs:60093}).freelance.reduced,true);
+  assert.equal(calculate({...DEFAULTS,gross:110000,costs:60093,period:'ordinary'}).freelance.reduced,true);
 });
 
 test('Gli importi elevati restano calcolabili e i massimali limitano soltanto i contributi',()=>{
@@ -126,7 +156,8 @@ test('Bilancio del lordo e media mensile su un esempio generico',()=>{
   for(const months of [12,13,14]) {
     const r=calculate({...DEFAULTS,gross:42000,months,costs:1800});
     assert.ok(Math.abs(r.employee.net-(42000-r.employee.contributions-r.employee.taxes+r.employee.benefits))<1e-7);
-    assert.ok(Math.abs(r.freelance.net-(42000-r.freelance.contributions-r.freelance.taxes-1800))<1e-7);
+    assert.equal(r.freelance.costs,0);
+    assert.ok(Math.abs(r.freelance.net-(42000-r.freelance.contributions-r.freelance.taxes))<1e-7);
     assert.ok(Math.abs(r.employee.monthly*months-r.employee.net)<1e-7);
     assert.ok(Math.abs(r.freelance.monthly*months-r.freelance.net)<1e-7);
   }
@@ -147,7 +178,8 @@ test('Tre periodi distinti con addizionale differita e nessun effetto su Inarcas
   assert.equal(roundMoney(b.net-c.net),roundMoney(c.provinceTax-b.provinceTax));
   assert.equal(b.exemptIncome,0);
   assert.equal(c.exemptIncome,0);
-  assert.deepEqual(results[0].freelance,results[1].freelance);
+  assert.equal(results[0].freelance.net,results[1].freelance.net);
+  assert.equal(results[0].freelance.pensionAnnual,results[1].freelance.pensionAnnual);
   assert.deepEqual(results[1].freelance,results[2].freelance);
   assert.equal(calculate({scenario:'2028',gross:40000,youngRelief:false}).employee.net,c.net);
 });

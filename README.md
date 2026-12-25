@@ -6,7 +6,7 @@ Sito: https://dbosch99.github.io/RAL/
 
 ## Modello
 
-Il calcolo presuppone un anno intero di lavoro a Riva del Garda (Trentino), senza altri redditi, premi di risultato o familiari a carico. Le attività sono alternative. Il periodo selezionato modifica il profilo dipendente. Per confrontare gli scenari a condizioni costanti, la simulazione Inarcassa mantiene il modello del foglio "Confronto dipendente e partita IVA.xlsx" del 2026.
+Il calcolo presuppone un anno intero di lavoro a Riva del Garda (Trentino), senza altri redditi, premi di risultato o familiari a carico. Le attività sono alternative. Il periodo selezionato determina il profilo dipendente e gli scaglioni IRPEF per entrambe le alternative. I parametri previdenziali di Inarcassa restano quelli del modello 2026. La sezione "Il calcolo completo" è chiusa all'avvio e mostra i passaggi del calcolo solo dopo l'apertura.
 
 ### Dipendente del settore elettrico
 
@@ -18,11 +18,17 @@ Il calcolo usa il CCNL Elettrico, livello BSS, con RAL costante su 14 mensilità
 
 Il netto rappresenta la somma degli accrediti stimati. L'addizionale è quella trattenuta in busta da gennaio a novembre. La stima tiene separati il saldo e l'IRPEF dell'anno corrente. L'ulteriore detrazione può essere disattivata per rappresentare la rinuncia in busta paga. Gli eventuali recuperi in dichiarazione sono esclusi.
 
-Le misure del 2027 sono ipotesi relative al [disegno di legge di bilancio al 25 dicembre 2026](https://documenti.camera.it/leg19/dossier/testi/ID0016d.htm), commi 25, 29 e 174. Applicabilità e cumulo sono da verificare. Per le soglie contributive e le annualità successive si mantengono le regole disponibili, senza indicizzazione. Altri riferimenti sono nel pannello "Metodo e ipotesi".
+Le misure del 2027 sono ipotesi relative al [disegno di legge di bilancio al 25 dicembre 2026](https://documenti.camera.it/leg19/dossier/testi/ID0016d.htm), con le modifiche illustrate nel [dossier del Senato](https://www.senato.it/service/PDF/PDFServer/BGT/1533374.pdf#page=78). Il modello applica il 23% fino a 28.000 € di imponibile, il 33% fino a 55.000 € nel solo 2027 e fino a 50.000 € negli altri scenari, il 43% oltre il secondo limite. Applicabilità e cumulo sono da verificare. Per le soglie contributive e le annualità successive si mantengono le regole disponibili, senza indicizzazione. Altri riferimenti sono nel pannello "Metodo e ipotesi".
 
 ### Partita IVA Inarcassa
 
-Le formule sono in `src/calculator.js`. Fino a 85.000 € inclusi si applica il forfettario, oltre il regime ordinario per un anno intero a regime. Non si simula l'anno di transizione. Non esiste un massimo applicativo del lordo. Nei contributi deducibili, zero significa nessun versamento dedotto; vuoto usa i contributi annui stimati. Nell'ordinario, i costi fiscalmente deducibili sono separati dalle spese effettive; vuoto assume deducibili tutte le spese. I costi vanno inseriti al netto dell'IVA recuperabile. L'IVA ipotizzata al 22% è mostrata separatamente e non riduce il netto. La quota maternità/paternità di 65,50 € resta provvisoria come nel modello.
+Le formule sono in `src/calculator.js`. Si ipotizzano compensi costanti anche nell'anno precedente. Per il 2027 e gli scenari successivi si usano le soglie proposte per le imposte sui redditi e la franchigia IVA.
+
+- Fino a 85.000 € inclusi si applicano imposta sostitutiva e franchigia IVA.
+- Oltre 85.000 € e fino a 100.000 € inclusi si mantiene l'imposta sostitutiva e si espone l'IVA in fattura.
+- Oltre 100.000 € si applicano IRPEF ordinaria e IVA.
+
+Il confronto esclude l'anno di transizione e le relative soglie di uscita immediata. L'IVA al 22% è mostrata separatamente e non entra nel netto. Per scelta del simulatore, i costi professionali sono attivi solo oltre 85.000 €. Vanno inseriti al netto dell'IVA recuperabile. Nel regime ordinario, i costi deducibili possono essere diversi dalle spese effettive. Il campo vuoto assume deducibili tutte le spese. Per i contributi deducibili, zero indica nessun versamento dedotto e il campo vuoto usa i contributi annui stimati. La quota maternità/paternità di 65,50 € resta provvisoria.
 
 La fascia di età e l'anzianità Inarcassa sono indipendenti dagli anni di attività fiscale. La riduzione richiede meno di 35 anni, primi cinque anni solari di iscrizione e reddito entro 49.907 €. La richiesta manuale non scavalca questi requisiti. Il modello non ripartisce l'anno del compimento dei 35 anni.
 
@@ -42,7 +48,7 @@ GitHub Pages dal ramo `main`, cartella `/ (root)`. `.nojekyll` abilita la pubbli
 
 ## Dati
 
-Il calcolo avviene nel browser. Le impostazioni sono memorizzate in localStorage e possono essere ripristinate all'esempio iniziale. Nessun servizio di analisi è integrato. L'esportazione CSV è generata sul dispositivo. Il file Excel originale e i suoi dati personali non sono inclusi nel progetto.
+Il calcolo avviene nel browser. A ogni ricarica la RAL riparte da 40.007,83 €. Le altre preferenze sono memorizzate in localStorage. Il pulsante di ripristino riporta tutte le opzioni ai valori iniziali. Nessun servizio di analisi è integrato. L'esportazione CSV è generata sul dispositivo. Il file Excel originale e i suoi dati personali non sono inclusi nel progetto.
 
 Autore: Davide Boschetti.
 
@@ -60,6 +66,6 @@ Laborfonds comprende la quota personale, la quota aziendale dell'1,21%, 24 € p
 
 Inarcassa somma il soggettivo e la quota dell'integrativo accreditata, inizialmente al 50%. Il massimale soggettivo è 147.300 € e il volume massimo pensionabile per l'integrativo è 193.600 €.
 
-Il grafico in `src/chart.js` parte da zero, mostra i nomi degli assi e arriva a cinque volte il lordo inserito. Con lordo zero usa 50.000 €. Campionamento a dimensione limitata, soglie fiscali aggiunte e curve separate nel passaggio a ordinario. I netti negativi restano nelle tabelle. Lo slider ha un intervallo fisso da 0 a 200.000 €; il campo testuale non ha un massimo prefissato.
+Entrambi gli assi del grafico in `src/chart.js` vanno da zero al lordo selezionato. La tabella termina allo stesso importo. A zero rimane la tabella e il grafico invita a inserire un lordo positivo. Le curve si interrompono ai cambi di costi e regime. I netti negativi restano nelle tabelle. Il cursore va da 0 a 200.000 €. Il campo testuale accetta anche importi superiori.
 
-Il service worker e le risorse con versione aggiornano le installazioni PWA esistenti. I salvataggi precedenti vengono migrati conservando importi e aliquote; il vecchio requisito giovani viene convertito in fascia di età e anzianità compatibili con la simulazione precedente.
+Il service worker e le risorse con versione aggiornano le installazioni PWA esistenti. Le preferenze precedenti vengono migrate escludendo il lordo.

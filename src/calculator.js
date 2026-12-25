@@ -1,7 +1,7 @@
-// Il confronto Inarcassa mantiene i parametri del foglio 2026.
+// Contributi Inarcassa del foglio 2026 e soglie fiscali dello scenario simulato.
 // Le proiezioni del dipendente usano le ultime soglie contributive disponibili.
 export const PARAMETERS = Object.freeze({
-  year: 2026, forfaitLimit: 85000, employeeCeiling: 122295,
+  year: 2026, vatLimit: 85000, forfaitLimit: 100000, employeeCeiling: 122295,
   pensionCeiling: 147300, integrativePensionCeiling: 193600, vatRate: .22,
   profitability: .78, startupTax: .05, ordinaryTax: .15,
   pensionRate: .145, youngPensionRate: .0725, pensionMinimum: 2785,
@@ -14,7 +14,7 @@ export const PARAMETERS = Object.freeze({
   municipalityRate: 0, extraContributionThreshold: 56224, extraContributionRate: .01,
 });
 export const DEFAULTS = Object.freeze({
-  gross: 37000, period: 'startup', reduction: 'auto', ageGroup: 'under35', registration: 'first5',
+  gross: 40007.83, period: 'startup', reduction: 'auto', ageGroup: 'under35', registration: 'first5',
   fiscalCosts: null,
   scenario: '2027', youngRelief: true, renewalRelief: false, extraInPayroll: true,
   laborfonds: true, fundRate: 1.21, steadySteps: 2, policy: 5,
@@ -34,7 +34,7 @@ export function validate(input) {
     errors.gross = 'Inserisci un lordo numerico pari o superiore a zero.';
   if (!Number.isFinite(input.employeeRate) || input.employeeRate < 0 || input.employeeRate > 100)
     errors.employeeRate = 'Inserisci un\'aliquota da 0 a 100%.';
-  if (!Number.isFinite(input.costs) || input.costs < 0) errors.costs = 'Inserisci costi annui pari o superiori a zero.';
+  if (input.gross > PARAMETERS.vatLimit && (!Number.isFinite(input.costs) || input.costs < 0)) errors.costs = 'Inserisci costi annui pari o superiori a zero.';
   if (input.deductible !== null && (!Number.isFinite(input.deductible) || input.deductible < 0))
     errors.deductible = 'Inserisci un importo positivo, zero oppure lascia vuoto.';
   if (!['startup', 'ordinary'].includes(input.period)) errors.period = 'Seleziona il periodo di attività.';
@@ -103,6 +103,16 @@ function employeePay(input, scenario) {
     fundTfr,fundAnnual,fundExcess,pensionAnnual,fullIncome};
 }
 
+// DDL Bilancio 2027, art. 1 comma 29. L'estensione al 33% è prevista per il solo 2027.
+export function incomeTax(taxable,scenario) {
+  const secondLimit = scenario==='2027' ? 55000 : 50000;
+  const bracket1 = Math.min(taxable,28000)*.23;
+  const bracket2 = Math.max(0,Math.min(taxable,secondLimit)-28000)*.33;
+  const bracket3 = Math.max(0,taxable-secondLimit)*.43;
+  const grossTax = roundMoney(bracket1+bracket2+bracket3);
+  return {secondLimit,bracket1,bracket2,bracket3,grossTax};
+}
+
 // Il reddito esente under 30 rimane nel riferimento per detrazioni e deduzioni.
 // Le due simulazioni 2027 sono indipendenti e disattivabili.
 function employeeTaxes(input, pay, scenario) {
@@ -114,11 +124,7 @@ function employeeTaxes(input, pay, scenario) {
   const exemptIncome = specialYear && input.youngRelief
     ? roundMoney(Math.min(referenceIncome,p.youngLimit)*p.exemptRate) : 0;
   const taxable = roundMoney(referenceIncome-exemptIncome);
-  const secondLimit = specialYear ? 55000 : 50000;
-  const bracket1 = Math.min(taxable,28000)*.23;
-  const bracket2 = Math.max(0,Math.min(taxable,secondLimit)-28000)*.33;
-  const bracket3 = Math.max(0,taxable-secondLimit)*.43;
-  const grossTax = roundMoney(bracket1+bracket2+bracket3);
+  const {secondLimit,bracket1,bracket2,bracket3,grossTax} = incomeTax(taxable,scenario);
   const r = referenceIncome;
   const workDeduction = roundMoney((r<=0 ? 0 : r<=15000 ? 1955 : r<=28000
     ? 1910+1190*(28000-r)/13000 : r<=50000 ? 1910*(50000-r)/22000 : 0)
@@ -192,7 +198,11 @@ export function calculateFreelance(input) {
   input = {...DEFAULTS, ...input};
   const p = PARAMETERS, gross = input.gross;
   const regime = gross <= p.forfaitLimit ? 'forfait' : 'ordinary';
-  const fiscalCosts = regime === 'ordinary' ? (input.fiscalCosts ?? input.costs) : 0;
+  // Situazione stabile a parità di compensi anche nell'anno precedente.
+  // La fascia intermedia mantiene l'imposta sostitutiva ma prevede IVA in fattura.
+  const vatApplies = gross > p.vatLimit;
+  const costs = vatApplies ? input.costs : 0;
+  const fiscalCosts = regime === 'ordinary' ? (input.fiscalCosts ?? costs) : 0;
   const income = regime === 'forfait' ? gross * p.profitability : gross - fiscalCosts;
   const youngEligible = input.ageGroup === 'under35' && input.registration === 'first5';
   const reduced = youngEligible && income <= p.youngIncomeLimit && input.reduction !== 'full';
@@ -210,10 +220,7 @@ export function calculateFreelance(input) {
   const deducted = input.deductible === null ? contributions : input.deductible;
   const taxable = Math.max(0, income - deducted);
   const taxRate = regime === 'forfait' ? (input.period === 'startup' ? p.startupTax : p.ordinaryTax) : 0;
-  const bracket1 = regime === 'ordinary' ? Math.min(taxable,28000)*.23 : 0;
-  const bracket2 = regime === 'ordinary' ? Math.max(0,Math.min(taxable,50000)-28000)*.33 : 0;
-  const bracket3 = regime === 'ordinary' ? Math.max(0,taxable-50000)*.43 : 0;
-  const grossTax = bracket1 + bracket2 + bracket3;
+  const {secondLimit,bracket1,bracket2,bracket3,grossTax} = incomeTax(regime==='ordinary'?taxable:0,input.scenario);
   const referenceIncome = Math.max(0,income), trunc4 = value => Math.trunc(value*10000)/10000;
   const workDeduction = regime !== 'ordinary' || referenceIncome <= 0 ? 0
     : (referenceIncome <= 5500 ? 1265 : referenceIncome <= 28000
@@ -227,14 +234,14 @@ export function calculateFreelance(input) {
   const substituteTax = regime === 'forfait' ? roundMoney(taxable*taxRate) : 0;
   const taxes = regime === 'forfait' ? substituteTax : netIrpef+provinceTax+municipalityTax;
   const invoice = gross + integrative;
-  const vat = regime === 'ordinary' ? roundMoney(invoice*p.vatRate) : 0;
-  const net = gross - contributions - taxes - input.costs;
-  return { gross, regime, fiscalCosts, income, youngEligible, reduced, pensionBase, pensionRate, pensionMinimum, pension, integrative,
+  const vat = vatApplies ? roundMoney(invoice*p.vatRate) : 0;
+  const net = gross - contributions - taxes - costs;
+  return { gross, regime, vatApplies, secondLimit, fiscalCosts, income, youngEligible, reduced, pensionBase, pensionRate, pensionMinimum, pension, integrative,
     integrativeMinimum, integrativeDue, integrativeOwn, integrativeCredited, pensionAnnual,
     invoice, vat, invoiceWithVat: invoice+vat,
     maternity: p.maternity, contributions, deducted, taxable, taxRate, taxes,
     bracket1, bracket2, bracket3, grossTax, workDeduction, netIrpef, provinceTax, municipalityTax, substituteTax,
-    costs: input.costs, net, monthly: net / input.months };
+    costs, net, monthly: net / input.months };
 }
 
 export function calculate(input) {
