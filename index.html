@@ -22,8 +22,8 @@
   <meta property="og:image:height" content="512">
   <meta property="og:image:alt" content="Icona RAL, tre barre verde chiaro su fondo verde scuro">
   <link rel="image_src" href="./Icone/RAL-512.png">
-  <link rel="stylesheet" href="./styles.css?v=schede-1">
-  <script type="module" src="./src/app.js?v=schede-1"></script>
+  <link rel="stylesheet" href="./styles.css?v=periodi-1">
+  <script type="module" src="./src/app.js?v=periodi-1"></script>
 </head>
 <body data-profile="employee">
   <a class="skip" href="#main">Vai ai risultati</a>
@@ -51,11 +51,11 @@
         <p class="error" id="error-gross" hidden></p>
         <input id="gross-range" type="range" min="0" max="200000" step="100" value="40007.83" aria-label="Regola il lordo annuo">
         <div class="range-labels"><span>0 €</span><span id="range-maximum">200.000 €</span></div>
-        <fieldset class="years">
+        <fieldset class="years" id="scenario-field">
           <legend>Periodo di simulazione</legend>
           <div class="year-options">
             <label><input type="radio" name="scenario" value="2027" checked><span>2027</span></label>
-            <label><input type="radio" name="scenario" value="2028"><span>2028</span></label>
+            <label><input type="radio" name="scenario" id="scenario-2028" value="2028"><span>2028</span></label>
             <label><input type="radio" name="scenario" value="steady"><span>A regime</span></label>
           </div>
           <p class="hint" id="scenario-description"></p>
@@ -257,7 +257,7 @@
       <h3>Previdenza</h3>
     <p>Per Inarcassa si sommano il soggettivo e la quota dell'integrativo accreditata al montante. Sono esclusi maternità, paternità e integrazioni figurative giovani. Il massimale del soggettivo è 147.300 €, il volume pensionabile per l'integrativo è 193.600 €.</p>
       <h3>Media e aliquote</h3>
-      <p>La media mensile corrisponde al netto annuo diviso per dodici. Nel regime ordinario si simula l'IRPEF al 23% fino a 28.000 €, al 33% fino a 55.000 € nel 2027 o a 50.000 € negli altri scenari e al 43% oltre il secondo limite.</p>
+      <p>La media mensile corrisponde al netto annuo diviso per dodici. Nel forfettario il calcolo dipende dall'aliquota scelta e non richiede un periodo. Nel regime ordinario si può scegliere tra "2027" e "A regime". Si simula l'IRPEF al 23% fino a 28.000 €, al 33% fino a 55.000 € nel 2027 o a 50.000 € negli altri scenari e al 43% oltre il secondo limite.</p>
     </div>
     <h3>Riferimenti del modello</h3><ul class="sources">
       <li><a href="https://documenti.camera.it/leg19/dossier/testi/ID0016d.htm" target="_blank" rel="noopener noreferrer">Camera dei deputati · Manovra 2027, commi 25, 29-31 e 174</a></li>
@@ -282,7 +282,7 @@
       <li data-for="freelance" hidden><a href="https://flipbook.inarcassa.it/flipbook/Inarcassa%203-4_2025/files/basic-html/page40.html" target="_blank" rel="noopener noreferrer">Inarcassa · adeguamento 2026 dei massimali (1,2%, art. 34.2 RGP)</a></li>
     </ul>
     <h3>Dati nel browser</h3>
-    <p>Il lordo e il periodo restano invariati al cambio di scheda. Alla ricarica il lordo torna a 40.007,83 €. Le altre preferenze restano nel browser. "Ripristina" reimposta la scheda corrente, il periodo e il lordo. L'esportazione CSV comprende soltanto la scheda attiva.</p>
+    <p>Il lordo resta invariato al cambio di scheda. I periodi scelti per lo stipendio e per la partita IVA ordinaria si salvano separatamente. Alla ricarica il lordo torna a 40.007,83 €. Le altre preferenze restano nel browser. "Ripristina" reimposta la scheda corrente, il periodo e il lordo. L'esportazione CSV comprende soltanto la scheda attiva.</p>
   </div><div class="dialog-footer"><button id="done-method" class="button primary">Torna alla simulazione</button></div></dialog>
   <noscript>Abilita JavaScript per utilizzare il calcolatore RAL.</noscript>
 </body>

@@ -1,4 +1,4 @@
-import { DEFAULTS, PARAMETERS, calculateProfile, monthlyPayroll, profileFields, validate } from './calculator.js?v=schede-1';
+import { DEFAULTS, PARAMETERS, calculateProfile, monthlyPayroll, profileFields, validate } from './calculator.js?v=periodi-1';
 
 const $ = id => document.getElementById(id);
 const euros = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: 'always', minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -30,7 +30,8 @@ const monthNames = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Lug
 for(let i=0;i<=10;i++) $('steadySteps').add(new Option(String(i),String(i)));
 
 function readInput() {
-  const values={scenario:form.elements.scenario.value};
+  const values={};
+  if(!$('scenario-field').disabled)values.scenario=form.elements.scenario.value;
   for(const key of ['gross',...profileFields[profile]]) {
     const field=$(key);
     if(field.disabled)values[key]=DEFAULTS[key];
@@ -54,13 +55,13 @@ function setInputs(values,keys) {
       field.value=String(value);
     }
   }
-  form.elements.scenario.value=values.scenario;
 }
 
 function restorePreferences() {
   try {
     const saved=JSON.parse(localStorage.getItem(storageKey));
     if(!saved)return;
+    if(['2027','steady'].includes(saved.freelanceScenario))preferences.freelanceScenario=saved.freelanceScenario;
     if(saved.youngEligible===false && !saved.ageGroup)saved.ageGroup='35plus';
     if(saved.period==='ordinary' && saved.reduction!=='reduced' && !saved.registration)saved.registration='later';
     // Valida anche le opzioni nascoste prima di ripristinarle, senza riprendere il lordo.
@@ -74,8 +75,9 @@ function restorePreferences() {
 }
 
 function persist(values) {
-  for(const key of ['scenario',...profileFields[profile]]){
-    if(key==='scenario'||!$(key).disabled)preferences[key]=values[key];
+  if(values.scenario)preferences[employeeTab()?'scenario':'freelanceScenario']=values.scenario;
+  for(const key of profileFields[profile]){
+    if(!$(key).disabled)preferences[key]=values[key];
   }
   try {
     const {gross,...settings}=preferences;
@@ -101,19 +103,26 @@ function syncControls() {
   $('period').disabled=ordinary;
   $('period').closest('.field').hidden=ordinary;
 
-  $('period-heading').textContent=periodNames[scenario];
+  const showPeriod=employee||ordinary;
+  $('scenario-field').hidden=$('scenario-field').disabled=!showPeriod;
+  $('scenario-2028').disabled=$('scenario-2028').closest('label').hidden=!employee;
+  $('period-heading').hidden=!showPeriod;
+  $('period-heading').textContent=showPeriod?periodNames[scenario]:'';
   $('scenario-description').textContent=employee?({
     '2027':$('youngRelief').checked?'Ipotesi under 30 attiva. Nessun saldo provinciale dal 2026.':'Nessun saldo provinciale dal 2026.',
     '2028':'Il saldo provinciale dipende dalle opzioni scelte per il 2027.',
     steady:'Saldo su un anno precedente senza agevolazioni temporanee.'
   })[scenario]:ordinary?
     'IRPEF ordinaria. Il secondo scaglione termina a '+(scenario==='2027'?'55.000':'50.000')+' €.':
-    'Nel forfettario il periodo non cambia l\'imposta sostitutiva.';
+    '';
 }
 
 function selectProfile(next) {
   profile=next;
   const employee=employeeTab();
+  // Al primo passaggio, il 2028 del dipendente corrisponde agli scaglioni a regime.
+  const initialOrdinary=preferences.scenario==='2028'?'steady':preferences.scenario;
+  form.elements.scenario.value=employee?preferences.scenario:(preferences.freelanceScenario??initialOrdinary);
   document.body.dataset.profile=profile;
   for(const tab of tabs) {
     const active=tab.dataset.tab===profile;
@@ -405,7 +414,7 @@ function exportSummary() {
   const {input:i,result:r,groups,profile}=lastSimulation;
   const employee=profile==='employee', period=periodNames[i.scenario];
   const rows=[
-    ['RAL',employee?'Dipendente':'Partita IVA',period],
+    ['RAL',employee?'Dipendente':'Partita IVA',period??'Forfettario'],
     ['Importi in euro'],['Netto annuo',r.net],['Media mensile',r.monthly],['Versamenti previdenziali annui',r.pensionAnnual],
   ];
   if(!employee)rows.push([],['Fatturazione annua'],...invoiceRows(r));
@@ -414,7 +423,8 @@ function exportSummary() {
     rows.push([],['Mese','Stipendio netto','Extra netto','Totale netto','Addizionale inclusa'],
       ...monthlyPayroll(i,r).map(row=>[monthNames[row.month-1],row.ordinary,row.extra,row.net,-row.local]));
   }
-  rows.push([],['Ipotesi'],['Domicilio fiscale','Riva del Garda, Trentino'],['Periodo simulato',period]);
+  rows.push([],['Ipotesi'],['Domicilio fiscale','Riva del Garda, Trentino']);
+  if(period)rows.push(['Periodo simulato',period]);
   const yes=flag=>flag?'Sì':'No';
   const pct=n=>numbers.format(n)+'%';
   if(employee) {
@@ -437,7 +447,8 @@ function exportSummary() {
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
   const link=document.createElement('a');
   link.href=url;
-  link.download='RAL-'+(employee?'dipendente':'partita-iva')+'-'+(i.scenario==='steady'?'regime':i.scenario)+'.csv';
+  const suffix=i.scenario==='steady'?'regime':(i.scenario??'forfettario');
+  link.download='RAL-'+(employee?'dipendente':'partita-iva')+'-'+suffix+'.csv';
   document.body.append(link);
   link.click();
   link.remove();
@@ -462,6 +473,8 @@ for (const key of numericKeys) $(key).addEventListener('blur',()=>{
 });
 $('reset').addEventListener('click',()=>{
   setInputs(DEFAULTS,['gross',...profileFields[profile]]);
+  form.elements.scenario.value=DEFAULTS.scenario;
+  if(!employeeTab())preferences.freelanceScenario=DEFAULTS.scenario;
   update();
 });
 $('export').addEventListener('click',exportSummary);

@@ -254,8 +254,8 @@ export function calculateFreelance(input) {
     costs, net, monthly: net / input.months };
 }
 
-// Importo e periodo restano comuni quando si cambia scheda. I dati del profilo
-// inattivo non entrano nella validazione, nei risultati o nel file esportato.
+// Il lordo resta comune. Ogni scheda passa il proprio periodo solo se applicabile.
+// I dati del profilo inattivo non entrano nella validazione o nel calcolo.
 export const profileFields = Object.freeze({
   employee: ['months','employeeRate','employeeCapped','employeePensionRate','policy','youngRelief',
     'renewalRelief','extraInPayroll','laborfonds','fundRate','employerRate','employerFixed','steadySteps'],

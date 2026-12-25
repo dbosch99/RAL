@@ -6,7 +6,7 @@ Sito: https://dbosch99.github.io/RAL/
 
 ## Schede
 
-La pagina si apre su "Dipendente". I due tab condividono lordo e periodo per passare da un calcolo all'altro a parità di importo. I parametri nella barra laterale, la validazione, gli avvisi, le fonti e il CSV riguardano solo la scheda attiva. Le frecce orizzontali, Home e Fine consentono di cambiare scheda da tastiera. Sugli schermi piccoli, i parametri del profilo si espandono sotto al periodo.
+La pagina si apre su "Dipendente". I due tab condividono il lordo. Il periodo da dipendente si conserva separatamente da quello della partita IVA ordinaria. I parametri nella barra laterale, la validazione, gli avvisi, le fonti e il CSV riguardano solo la scheda attiva. Le frecce orizzontali, Home e Fine consentono di cambiare scheda da tastiera. Sugli schermi piccoli, i parametri del profilo si espandono sotto al periodo.
 
 La scheda "Dipendente" mostra la media su 12, 13 o 14 mensilità e il calendario degli accrediti. La scheda "Partita IVA" usa una media su 12 mesi e distingue i compensi dal totale in fattura. "Il calcolo completo" si apre su richiesta in entrambe le schede.
 
@@ -27,6 +27,8 @@ Il netto rappresenta la somma degli accrediti stimati. L'addizionale è quella t
 Le misure del 2027 sono ipotesi relative al [disegno di legge di bilancio al 25 dicembre 2026](https://documenti.camera.it/leg19/dossier/testi/ID0016d.htm), con le modifiche illustrate nel [dossier del Senato](https://www.senato.it/service/PDF/PDFServer/BGT/1533374.pdf#page=78). Il modello applica il 23% fino a 28.000 € di imponibile, il 33% fino a 55.000 € nel solo 2027 e fino a 50.000 € negli altri scenari, il 43% oltre il secondo limite. Applicabilità e cumulo sono da verificare. Per le soglie contributive e le annualità successive si mantengono le regole disponibili, senza indicizzazione. Altri riferimenti sono nel pannello "Metodo e ipotesi".
 
 ### Partita IVA Inarcassa
+
+Nel forfettario il selettore del periodo e l'etichetta dell'anno sono nascosti. Anche il CSV omette il periodo. Oltre 100.000 € il modello passa all'ordinario e propone "2027" e "A regime". Al primo utilizzo si prende a riferimento il periodo da dipendente, associando il 2028 ad "A regime". Il cambio di periodo nella scheda della partita IVA lascia invariata la scelta da dipendente.
 
 Le formule sono in `src/calculator.js`. Si ipotizzano compensi costanti anche nell'anno precedente. Per il 2027 e gli scenari successivi si usano le soglie proposte per le imposte sui redditi e la franchigia IVA.
 
@@ -54,7 +56,7 @@ GitHub Pages dal ramo `main`, cartella `/ (root)`. `.nojekyll` abilita la pubbli
 
 ## Dati
 
-Il calcolo avviene nel browser. A ogni ricarica la RAL riparte da 40.007,83 €. Le altre preferenze sono memorizzate in localStorage. Il pulsante di ripristino reimposta la scheda attiva e i due parametri condivisi. Le preferenze specifiche dell'altra scheda rimangono invariate. Nessun servizio di analisi è integrato. L'esportazione CSV è generata sul dispositivo. Il file Excel originale e i suoi dati personali non sono inclusi nel progetto.
+Il calcolo avviene nel browser. A ogni ricarica la RAL riparte da 40.007,83 €. Le altre preferenze sono memorizzate in localStorage. Il pulsante di ripristino reimposta la scheda attiva, il suo periodo e il lordo condiviso. Le preferenze specifiche dell'altra scheda rimangono invariate. Nessun servizio di analisi è integrato. L'esportazione CSV è generata sul dispositivo. Il file Excel originale e i suoi dati personali non sono inclusi nel progetto.
 
 Autore: Davide Boschetti.
 
